@@ -14,4 +14,6 @@ class Vertex {
         HalfEdge* getHalfEdge();
         void setPosition(Eigen::Vector3d newPosition);
         void setHalfEdge(HalfEdge* he);
+
+        bool operator==(Vertex* other);
 };

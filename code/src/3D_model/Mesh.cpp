@@ -1,9 +1,7 @@
 //Mesh.cpp
 
-#include "Mesh.hpp"
+#include "3D_model/Mesh.hpp"
 #include <iostream>
-
-
 
 
 Mesh::Mesh(std::vector<Eigen::Vector3d> V,std::vector<std::vector<int>> F){
@@ -122,17 +120,41 @@ Mesh::~Mesh(){
     for (int i = 0; i<tabHE.size(); ++i){
         delete tabHE[i];
     }
+
     tabVertex.clear();
     tabFace.clear();
     tabHE.clear();
 }
 
 void Mesh::addVertex(Vertex* newvertex){
-
+    tabVertex.push_back(newvertex);
 }
 
 void Mesh::addFace(Face* newface){
+    tabFace.push_back(newface);
+}
 
+void Mesh::RemoveVertex(Vertex* target){
+    for (int i = 0; i<tabVertex.size();i++){
+        if (tabVertex[i] == target ){
+            DeleteLinks(target);
+            delete tabVertex[i];
+        }
+    }
+}
+
+void Mesh::DeleteLinks(Vertex* target){
+    HalfEdge* current_he = target->getHalfEdge();
+    HalfEdge* next_he = current_he->Twin();
+    while(current_he!=nullptr){
+        delete current_he;
+        current_he = next_he;
+        if(current_he->Target()==target){
+            next_he = current_he->Next();
+            continue;
+        }
+        next_he = current_he->Twin();
+    }
 }
 
 const std::vector<Vertex*>& Mesh::getVertices() const {

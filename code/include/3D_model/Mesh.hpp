@@ -2,9 +2,9 @@
 
 #pragma once
 
-#include "Vertex.hpp"
-#include "Face.hpp"
-#include "HalfEdge.hpp"
+#include "3D_model/Vertex.hpp"
+#include "3D_model/Face.hpp"
+#include "3D_model/HalfEdge.hpp"
 #include <vector>
 #include <algorithm>
 
@@ -21,6 +21,8 @@ class Mesh {
         ~Mesh();
         void addVertex(Vertex* newvertex);
         void addFace(Face* newface);
+        void RemoveVertex(Vertex* target);
+        void DeleteLinks(Vertex* target);
         const std::vector<Vertex*>& getVertices() const;
         const std::vector<Face*>& getFaces() const;
         const std::vector<HalfEdge*>& getHalfEdges() const;

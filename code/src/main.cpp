@@ -1,5 +1,5 @@
 //main
-#include "Mesh.hpp"
+#include "3D_model/Mesh.hpp"
 #include "Scene.hpp"
 #include "camera.hpp"
 #include "Loader.hpp"

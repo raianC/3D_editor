@@ -11,6 +11,7 @@ class HalfEdge {
         HalfEdge* next;
         HalfEdge* twin;
         Face* face;
+        bool Edge = false;
     public:
         Vertex* Target();
         HalfEdge* Next();

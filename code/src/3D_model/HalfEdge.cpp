@@ -1,8 +1,8 @@
 //HalfEdge.cpp
 
-#include "HalfEdge.hpp"
-#include "Vertex.hpp"
-#include "Face.hpp"
+#include "3D_model/HalfEdge.hpp"
+#include "3D_model/Vertex.hpp"
+#include "3D_model/Face.hpp"
 
 Vertex* HalfEdge::Target(){
     return target;

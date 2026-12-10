@@ -1,6 +1,6 @@
 //Face.cpp
-#include "Face.hpp"
-#include "HalfEdge.hpp"
+#include "3D_model/Face.hpp"
+#include "3D_model/HalfEdge.hpp"
 
 
 HalfEdge* Face::getHalfEdge() {
