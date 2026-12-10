@@ -1,2 +1,2 @@
-/usr/bin/ar qc libFace.a CMakeFiles/Face.dir/src/Face.cpp.o
+/usr/bin/ar qc libFace.a CMakeFiles/Face.dir/src/3D_model/Face.cpp.o
 /usr/bin/ranlib libFace.a

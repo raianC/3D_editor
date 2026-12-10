@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/nyros-veilteus/Documents/GitHub/3D_editor/code/src/Vertex.cpp" "CMakeFiles/Vertex.dir/src/Vertex.cpp.o" "gcc" "CMakeFiles/Vertex.dir/src/Vertex.cpp.o.d"
+  "/mnt/c/Users/raian/Documents/GitHub/3D_editor/code/src/3D_model/Vertex.cpp" "CMakeFiles/Vertex.dir/src/3D_model/Vertex.cpp.o" "gcc" "CMakeFiles/Vertex.dir/src/3D_model/Vertex.cpp.o.d"
   )
 
 # Targets to which this target links which contain Fortran sources.

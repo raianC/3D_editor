@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/Mesh.dir/src/Mesh.cpp.o"
-  "CMakeFiles/Mesh.dir/src/Mesh.cpp.o.d"
+  "CMakeFiles/Mesh.dir/src/3D_model/Mesh.cpp.o"
+  "CMakeFiles/Mesh.dir/src/3D_model/Mesh.cpp.o.d"
   "libMesh.a"
   "libMesh.pdb"
 )

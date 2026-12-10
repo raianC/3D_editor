@@ -3,7 +3,7 @@
 #pragma once
 #include <string>
 #include <vector>
-#include <eigen3/Eigen/Dense>
+#include <Eigen/Eigen/Dense>
 
 class Loader {
     protected:

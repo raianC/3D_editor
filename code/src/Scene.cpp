@@ -1,6 +1,12 @@
 // Scene.cpp
 #include "Scene.hpp"
+#include <stdlib.h>
+#include <vector>
 
+// Rotation de l'objet (clic gauche maintenu + déplacement souris).
+// Variables locales au fichier pour ne pas toucher à Scene.hpp.
+static glm::mat4 g_modelRotation = glm::mat4(1.0f);
+static glm::vec3 g_modelCenter   = glm::vec3(0.0f);
 
 Scene::Scene() 
     : cam(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f) {
@@ -8,173 +14,114 @@ Scene::Scene()
 }
 
 
-void Scene::draw(std::vector<HalfEdge*> halfEdges,GLFWwindow* window) {
-        unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
+void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
+    unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
 
-    glShaderSource(
-        vertexShader,
-        1,
-        &vertexShaderSource,
-        nullptr
-    );
-
+    glShaderSource(vertexShader, 1, &vertexShaderSource, nullptr);
     glCompileShader(vertexShader);
 
     // Vérification compilation
     int success;
     char infoLog[512];
 
-    glGetShaderiv(
-        vertexShader,
-        GL_COMPILE_STATUS,
-        &success
-    );
-
+    glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
     if (!success)
     {
-        glGetShaderInfoLog(
-            vertexShader,
-            512,
-            nullptr,
-            infoLog
-        );
-
-        std::cerr << "Erreur vertex shader :\n"
-                  << infoLog << std::endl;
+        glGetShaderInfoLog(vertexShader, 512, nullptr, infoLog);
+        std::cerr << "Erreur vertex shader :\n" << infoLog << std::endl;
     }
 
-    unsigned int fragmentShader =
-        glCreateShader(GL_FRAGMENT_SHADER);
+    unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
 
-    glShaderSource(
-        fragmentShader,
-        1,
-        &fragmentShaderSource,
-        nullptr
-    );
-
+    glShaderSource(fragmentShader, 1, &fragmentShaderSource, nullptr);
     glCompileShader(fragmentShader);
 
-    glGetShaderiv(
-        fragmentShader,
-        GL_COMPILE_STATUS,
-        &success
-    );
-
+    glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
     if (!success)
     {
-        glGetShaderInfoLog(
-            fragmentShader,
-            512,
-            nullptr,
-            infoLog
-        );
-
-        std::cerr << "Erreur fragment shader :\n"
-                  << infoLog << std::endl;
+        glGetShaderInfoLog(fragmentShader, 512, nullptr, infoLog);
+        std::cerr << "Erreur fragment shader :\n" << infoLog << std::endl;
     }
 
-    unsigned int shaderProgram =
-        glCreateProgram();
+    unsigned int shaderProgram = glCreateProgram();
 
-    glAttachShader(
-        shaderProgram,
-        vertexShader
-    );
-
-    glAttachShader(
-        shaderProgram,
-        fragmentShader
-    );
-
+    glAttachShader(shaderProgram, vertexShader);
+    glAttachShader(shaderProgram, fragmentShader);
     glLinkProgram(shaderProgram);
 
-    glGetProgramiv(
-        shaderProgram,
-        GL_LINK_STATUS,
-        &success
-    );
-
+    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
     if (!success)
     {
-        glGetProgramInfoLog(
-            shaderProgram,
-            512,
-            nullptr,
-            infoLog
-        );
-
-        std::cerr << "Erreur linking shader :\n"
-                  << infoLog << std::endl;
+        glGetProgramInfoLog(shaderProgram, 512, nullptr, infoLog);
+        std::cerr << "Erreur linking shader :\n" << infoLog << std::endl;
     }
 
     // Les shaders individuels ne sont plus nécessaires
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    // VAO
+    // VAO / VBO
     unsigned int VAO;
     glGenVertexArrays(1, &VAO);
 
-    // VBO
     unsigned int VBO;
     glGenBuffers(1, &VBO);
 
-    // VAO
     glBindVertexArray(VAO);
 
-    // VBO
-std::vector<float> vertices;
-vertices.reserve(halfEdges.size() * 6); // 2 sommets par half-edge * 3 coordonnées
+    std::vector<float> vertices;
+    vertices.reserve(halfEdges.size() * 6); // 2 sommets par half-edge * 3 coordonnées
 
-for (HalfEdge* he : halfEdges)
-{
-    if (he == nullptr)
-        continue;
+    for (HalfEdge* he : halfEdges)
+    {
+        if (he == nullptr)
+            continue;
 
-    // Récupération de l'origine et de la cible de la demi-arête
-    // (Adaptez "Origin()" si la méthode s'appelle getSource() ou autre dans votre code)
-    Vertex* origin = he->Twin()->Target();
-    Vertex* target = he->Target();
+        Vertex* origin = he->Twin()->Target();
+        Vertex* target = he->Target();
 
-    if (origin == nullptr || target == nullptr)
-        continue;
+        if (origin == nullptr || target == nullptr)
+            continue;
 
-    Eigen::Vector3d posOrg = origin->getPosition();
-    Eigen::Vector3d posTar = target->getPosition();
+        Eigen::Vector3d posOrg = origin->getPosition();
+        Eigen::Vector3d posTar = target->getPosition();
 
-    // 1. Premier point de la ligne (Départ)
-    vertices.push_back(posOrg[0]);
-    vertices.push_back(posOrg[1]);
-    vertices.push_back(posOrg[2]);
+        // Point de départ
+        vertices.push_back(static_cast<float>(posOrg[0]));
+        vertices.push_back(static_cast<float>(posOrg[1]));
+        vertices.push_back(static_cast<float>(posOrg[2]));
 
-    // 2. Second point de la ligne (Arrivée)
-    vertices.push_back(posTar[0]);
-    vertices.push_back(posTar[1]);
-    vertices.push_back(posTar[2]);
-}
+        // Point d'arrivée
+        vertices.push_back(static_cast<float>(posTar[0]));
+        vertices.push_back(static_cast<float>(posTar[1]));
+        vertices.push_back(static_cast<float>(posTar[2]));
+    }
 
-glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    // Centre de la boite englobante : sert de pivot pour la rotation
+    if (!vertices.empty())
+    {
+        glm::vec3 mn(vertices[0], vertices[1], vertices[2]);
+        glm::vec3 mx = mn;
+        for (size_t i = 0; i + 2 < vertices.size(); i += 3)
+        {
+            glm::vec3 p(vertices[i], vertices[i + 1], vertices[i + 2]);
+            mn = glm::min(mn, p);
+            mx = glm::max(mx, p);
+        }
+        g_modelCenter = (mn + mx) * 0.5f;
+    }
 
-glBufferData(
-    GL_ARRAY_BUFFER,
-    vertices.size() * sizeof(float),
-    vertices.data(),
-    GL_STATIC_DRAW
-);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glVertexAttribPointer(
-        0,
-        3,
-        GL_FLOAT,
-        GL_FALSE,
-        3 * sizeof(float),
-        (void*)0
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        vertices.size() * sizeof(float),
+        vertices.data(),
+        GL_STATIC_DRAW
     );
 
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-
-   camera cam(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f);
 
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
@@ -193,9 +140,17 @@ glBufferData(
 
         glUseProgram(shaderProgram);
 
-        glm::mat4 model = glm::mat4(1.0f);
+        // Aspect ratio dynamique + far plane augmenté
+        float aspect = (winHeight > 0)
+            ? static_cast<float>(winWidth) / static_cast<float>(winHeight)
+            : 1.0f;
+
+        // Rotation autour du centre de l'objet
+        glm::mat4 model = glm::translate(glm::mat4(1.0f), g_modelCenter)
+                        * g_modelRotation
+                        * glm::translate(glm::mat4(1.0f), -g_modelCenter);
         glm::mat4 view = cam.getViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
 
         unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
         unsigned int viewLoc  = glGetUniformLocation(shaderProgram, "view");
@@ -206,10 +161,10 @@ glBufferData(
         glUniformMatrix4fv(projLoc,  1, GL_FALSE, glm::value_ptr(projection));
 
         glBindVertexArray(VAO);
-        glLineWidth(2.0f); // Épaisseur des lignes du cube
+        glLineWidth(2.0f);
 
         glDrawArrays(
-            GL_LINES, // On passe en mode lignes par paires de sommets
+            GL_LINES,
             0,
             static_cast<GLsizei>(vertices.size() / 3)
         );
@@ -217,11 +172,22 @@ glBufferData(
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+
+    // Libération des ressources
+    glDeleteVertexArrays(1, &VAO);
+    glDeleteBuffers(1, &VBO);
+    glDeleteProgram(shaderProgram);
 }
 
 void Scene::framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     glViewport(0, 0, width, height);
+
+    Scene* sceneInstance = static_cast<Scene*>(glfwGetWindowUserPointer(window));
+    if (sceneInstance && width > 0 && height > 0) {
+        sceneInstance->winWidth  = width;
+        sceneInstance->winHeight = height;
+    }
 }
 
 void Scene::update() {
@@ -242,8 +208,6 @@ void Scene::key_callback(GLFWwindow* window, int key, int scancode, int action, 
 }
 
 void Scene::mouse_callback(GLFWwindow* window, double xposIn, double yposIn) {
-    std::cout << "Souris bougee : " << xposIn << ", " << yposIn << std::endl; // <-- Ligne de test
-
     Scene* sceneInstance = static_cast<Scene*>(glfwGetWindowUserPointer(window));
     if (!sceneInstance) return;
 
@@ -257,12 +221,26 @@ void Scene::mouse_callback(GLFWwindow* window, double xposIn, double yposIn) {
     }
 
     float xoffset = xpos - sceneInstance->lastX;
-    float yoffset = sceneInstance->lastY - ypos; 
+    float yoffset = ypos - sceneInstance->lastY;
     sceneInstance->lastX = xpos;
     sceneInstance->lastY = ypos;
 
-    // Transmet le mouvement à la vraie caméra de la scène
-    sceneInstance->cam.processMouseMovement(xoffset, yoffset);
+    // Clic gauche maintenu : on fait tourner l'objet sur lui-même
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
+    {
+        const float rotSpeed = 0.02f; // radians par pixel
+        glm::mat4 rotY = glm::rotate(glm::mat4(1.0f), xoffset * rotSpeed, glm::vec3(0.0f, 1.0f, 0.0f));
+        glm::mat4 rotX = glm::rotate(glm::mat4(1.0f), yoffset * rotSpeed, glm::vec3(1.0f, 0.0f, 0.0f));
+        g_modelRotation = rotY * rotX * g_modelRotation;
+    }
+}
+
+void Scene::scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+    Scene* sceneInstance = static_cast<Scene*>(glfwGetWindowUserPointer(window));
+    if (!sceneInstance) return;
+
+    // Zoom = déplacement de la caméra le long de sa direction de visée
+    sceneInstance->cam.processMouseScroll(static_cast<float>(yoffset));
 }
 
 void Scene::window(){
@@ -281,7 +259,7 @@ void Scene::window(){
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     std::cout << "Debug 3: Avant glfwCreateWindow" << std::endl;
-    windowPtr = glfwCreateWindow(800, 600, "3D Editor", nullptr, nullptr);
+    windowPtr = glfwCreateWindow(winWidth, winHeight, "3D Editor", nullptr, nullptr);
 
     if (!windowPtr) {
         std::cerr << "Failed to create GLFW window" << std::endl;
@@ -298,14 +276,15 @@ void Scene::window(){
     std::cout << "Debug 4.3: Avant set cursor pos callback" << std::endl;
     glfwSetCursorPosCallback(windowPtr, mouse_callback);
 
-    std::cout << "Debug 4.4: Avant set input mode" << std::endl;
+    glfwSetScrollCallback(windowPtr, scroll_callback);
+
+    std::cout << "Debug 4.4: Avant set framebuffer size callback" << std::endl;
+    glfwSetFramebufferSizeCallback(windowPtr, framebuffer_size_callback);
+
     //glfwSetInputMode(windowPtr, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     std::cout << "Debug 4.5: Avant make context current" << std::endl;
     glfwMakeContextCurrent(windowPtr);
-
-    std::cout << "Debug 4.6: Avant enable depth test" << std::endl;
-    
 
     std::cout << "Debug 5: Avant gladLoadGLLoader" << std::endl;
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -314,7 +293,14 @@ void Scene::window(){
         glfwTerminate();
         return;
     }
+    std::cout<<glGetString(GL_RENDERER)<<std::endl;
 
     glEnable(GL_DEPTH_TEST);
+
+    // Viewport initial correct (important sur écrans HiDPI)
+    int fbW, fbH;
+    glfwGetFramebufferSize(windowPtr, &fbW, &fbH);
+    framebuffer_size_callback(windowPtr, fbW, fbH);
+
     std::cout << "Debug 6: Tout est initialise !" << std::endl;
 }

@@ -1,7 +1,7 @@
 //vertex.hpp
 
 #pragma once
-#include <eigen3/Eigen/Dense>
+#include <Eigen/Eigen/Dense>
 
 class HalfEdge;
 

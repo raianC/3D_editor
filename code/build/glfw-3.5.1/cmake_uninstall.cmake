@@ -1,9 +1,9 @@
 
-if (NOT EXISTS "/home/nyros-veilteus/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt")
-    message(FATAL_ERROR "Cannot find install manifest: \"/home/nyros-veilteus/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt\"")
+if (NOT EXISTS "/mnt/c/Users/raian/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt")
+    message(FATAL_ERROR "Cannot find install manifest: \"/mnt/c/Users/raian/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt\"")
 endif()
 
-file(READ "/home/nyros-veilteus/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt" files)
+file(READ "/mnt/c/Users/raian/Documents/GitHub/3D_editor/code/build/glfw-3.5.1/install_manifest.txt" files)
 string(REGEX REPLACE "\n" ";" files "${files}")
 
 foreach (file ${files})

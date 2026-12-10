@@ -1,2 +1,2 @@
-/usr/bin/ar qc libHalfEdge.a CMakeFiles/HalfEdge.dir/src/HalfEdge.cpp.o
+/usr/bin/ar qc libHalfEdge.a CMakeFiles/HalfEdge.dir/src/3D_model/HalfEdge.cpp.o
 /usr/bin/ranlib libHalfEdge.a

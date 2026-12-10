@@ -9,7 +9,7 @@
 
 
 int main() {
-    std::string filePath = "/home/nyros-veilteus/Documents/GitHub/3D_editor/3DModels/Fantasy Dragon.ply";
+    std::string filePath = "/mnt/c/Users/raian/Documents/GitHub/3D_editor/3DModels/Fantasy Dragon.obj";
     Scene scene;
     if (filePath.empty()) {
         std::cerr << "Erreur : Aucun fichier spécifié." << std::endl;

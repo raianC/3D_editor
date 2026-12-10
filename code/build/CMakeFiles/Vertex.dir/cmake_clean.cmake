@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/Vertex.dir/src/Vertex.cpp.o"
-  "CMakeFiles/Vertex.dir/src/Vertex.cpp.o.d"
+  "CMakeFiles/Vertex.dir/src/3D_model/Vertex.cpp.o"
+  "CMakeFiles/Vertex.dir/src/3D_model/Vertex.cpp.o.d"
   "libVertex.a"
   "libVertex.pdb"
 )

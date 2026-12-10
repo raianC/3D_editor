@@ -34,7 +34,7 @@ void ObjLoader::LoadFile(std::string filePath) {
         if (prefix == "v") {
             double x, y, z;
             iss >> x >> y >> z;
-            std::cout << " X = " << x << " Y = " << y << " Z = " << z << std::endl;
+           // std::cout << " X = " << x << " Y = " << y << " Z = " << z << std::endl;
             tabPoint.push_back({x, y, z});
         } else if (prefix == "f") {
             int v1, v2, v3;
@@ -44,7 +44,7 @@ void ObjLoader::LoadFile(std::string filePath) {
             v1 = std::stoi(vertex1);
             v2 = std::stoi(vertex2);
             v3 = std::stoi(vertex3);
-            std::cout << "Face indices: " << v1 << ", " << v2 << ", " << v3 << std::endl;
+           // std::cout << "Face indices: " << v1 << ", " << v2 << ", " << v3 << std::endl;
             
             tabFace.push_back({static_cast<int>(v1 - 1), static_cast<int>(v2 - 1), static_cast<int>(v3 - 1)});
         }

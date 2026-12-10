@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/HalfEdge.dir/src/HalfEdge.cpp.o"
-  "CMakeFiles/HalfEdge.dir/src/HalfEdge.cpp.o.d"
+  "CMakeFiles/HalfEdge.dir/src/3D_model/HalfEdge.cpp.o"
+  "CMakeFiles/HalfEdge.dir/src/3D_model/HalfEdge.cpp.o.d"
   "libHalfEdge.a"
   "libHalfEdge.pdb"
 )

@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/Face.dir/src/Face.cpp.o"
-  "CMakeFiles/Face.dir/src/Face.cpp.o.d"
+  "CMakeFiles/Face.dir/src/3D_model/Face.cpp.o"
+  "CMakeFiles/Face.dir/src/3D_model/Face.cpp.o.d"
   "libFace.a"
   "libFace.pdb"
 )

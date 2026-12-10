@@ -23,4 +23,13 @@ class camera {
     void processMouseMovement(float xoffset, float yoffset);
     glm::mat4 getViewMatrix();
 
+    // Position actuelle de la caméra
+    glm::vec3 getPosition() const { return position; }
+
+    // Zoom molette : avance/recule la caméra le long de sa direction de visée
+    void processMouseScroll(float yoffset) {
+        const float zoomStep = 2.5f;   // distance par cran de molette
+        position += front * yoffset * zoomStep;
+    }
+
 };
