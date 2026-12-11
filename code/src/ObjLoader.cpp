@@ -3,7 +3,14 @@
 #include "ObjLoader.hpp"
 
 
+ObjLoader::ObjLoader() : Error(false) {}
 
+const std::vector<Eigen::Vector3d>& ObjLoader::GetPoints() const {
+    return tabPoint;
+}
+const std::vector<std::vector<int>>& ObjLoader::GetFaces() const {
+    return tabFace;
+}
 
 
 void ObjLoader::LoadFile(std::string filePath) {
