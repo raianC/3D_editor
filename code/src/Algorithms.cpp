@@ -8,6 +8,34 @@
 #define ALGO_ERR(msg) \
     std::cerr << "[Algorithms::" << __func__ << "] " << msg << std::endl
 
+template <typename T> bool Algorithms::IsIn(std::vector<T>& vec,T value){
+    if(std::find(vec.begin(),vec.end(),value)==vec.end()){
+        return false;
+    }    
+    return true;
+}
+
+
+template<typename T> std::vector<T> Algorithms::vector_differance(std::vector<T>& vec1, std::vector<T>& vec2){
+    std::vector<T> result = {};
+    for (auto element:vec1){
+        if(!IsIn(vec2,element)){
+            result.push_back(element);
+        }
+    }
+    return result;
+}
+
+template <typename T> std::vector<T> Algorithms::vector_union(std::vector<T>& vec1,std::vector<T>& vec2){
+    std::vector<T> result = vec1;
+    for (auto element:vec2){
+        if(!IsIn(result,element){
+            result.push_back(element);
+        }
+    }
+}
+
+
 
 double Algorithms::distance(Vertex* a, Vertex* b){
     Eigen::Vector3d vector = a->getPosition() - b->getPosition();
@@ -66,8 +94,31 @@ std::vector<Vertex*> Algorithms::getNeighbors(Vertex* origin){
     return result;
 }
 
+std::vector<Face*> Algorithms::getLinkedFaces(Vertex* origin){
+    std::vector<Face*> result = {};
+    std::vector<HalfEdge*> HE_list = getLinks(origin);
+    for(auto he:HE_list){
+        Face* face = he->getFace();
+        if(IsIn(result,face)){
+            continue;
+        }
+        result.push_back(face);
+    }
+
+    return result;
+}
 
 
+std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
+    std::vector<Vertex*> visitedVertex = {};
+    std::vector<Vertex*> result = {};
+    Vertex* current_vert = origin;
+    for(int i = 0; i<n; i++){
+        result = getNeighbors(current_vert);
+        result = vector_differance(result,visitedVertex);
+
+    }
+}
 
 
 

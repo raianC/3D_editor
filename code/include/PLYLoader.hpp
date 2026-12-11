@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Loader.hpp"
+
 #include <vector>
 #include <iostream>
 #include <fstream>
@@ -10,10 +10,13 @@
 #include <string>
 #include <cstdint>
 #include <algorithm>
+#include <Eigen/Eigen/Dense>
 
-class PLYLoader : public Loader {
+class PLYLoader {
     private:
         bool Error;
+        std::vector<Eigen::Vector3d> tabPoint;
+        std::vector<std::vector<int>> tabFace;
         struct Property {
             std::string name;
             std::string type;        // scalar type, or the INDEX type for a list
@@ -34,7 +37,11 @@ class PLYLoader : public Loader {
 
     public:
         PLYLoader();
-        void LoadFile(std::string filePath) override;
+        void LoadFile(std::string filePath);
+
+        const std::vector<Eigen::Vector3d>& GetPoints() const;
+        const std::vector<std::vector<int>>& GetFaces() const;
+
         int TypeSize(const std::string& type);
 
         void HeaderReader(std::ifstream& File3D);

@@ -21,6 +21,7 @@ class Mesh {
         ~Mesh();
         void addVertex(Vertex* newvertex);
         void addFace(Face* newface);
+        void addHalfEdge(HalfEdge* new_he);
 
         void DeleteVertex(Vertex* target);
         void DeleteHE(HalfEdge* target);

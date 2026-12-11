@@ -135,25 +135,38 @@ void Mesh::addFace(Face* newface){
     tabFace.push_back(newface);
 }
 
-void Mesh::DeleteVertex(Vertex* target){
-    std::vector<Vertex*>::iterator index = std::find(tabVertex.begin(),tabVertex.end(),target);
-
-    delete target;
-    delete tabVertex[index];
+void Mesh::addHalfEdge(HalfEdge* new_he){
+    tabHE.push_back(new_he);
 }
 
-void Mesh::DeleteHE(HalfEdge* target){
-    std::vector<HalfEdge*>::iterator index = std::find(tabHE.begin(),tabHE.end(),target);
+void Mesh::DeleteVertex(Vertex* target) {
+    auto it = std::find(tabVertex.begin(), tabVertex.end(), target);
 
-    delete target;
-    delete tabHE[index];
+    if (it != tabVertex.end()) {
+        std::swap(*it, tabVertex.back());
+        tabVertex.pop_back();
+        delete target;        // free the object
+    }
 }
 
-void Mesh::DeleteFace(Face* target){
-    std::vector<Face*>::iterator index = std::find(tabFace.begin(),tabFace.end(),target);
+void Mesh::DeleteHE(HalfEdge* target) {
+    auto it = std::find(tabHE.begin(), tabHE.end(), target);
 
-    delete target;
-    delete tabFace[index];
+    if (it != tabHE.end()) {
+        std::swap(*it, tabHE.back());
+        tabHE.pop_back();
+        delete target;
+    }
+}
+
+void Mesh::DeleteFace(Face* target) {
+    auto it = std::find(tabFace.begin(), tabFace.end(), target);
+
+    if (it != tabFace.end()) {
+        std::swap(*it, tabFace.back());
+        tabFace.pop_back();
+        delete target;
+    }
 }
 
 const std::vector<Vertex*>& Mesh::getVertices() const {
