@@ -2,7 +2,7 @@
 
 
 camera::camera(glm::vec3 startPosition, glm::vec3 startUp, float startYaw, float startPitch)
-    : position(startPosition), up(startUp), yaw(startYaw), pitch(startPitch), speed(2.5f), sensitivity(0.1f) {
+    : position(startPosition), up(startUp), yaw(startYaw), pitch(startPitch), speed(25.5f), sensitivity(0.1f) {
     front = glm::vec3(0.0f, 0.0f, -1.0f);
 }
 

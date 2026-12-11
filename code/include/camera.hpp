@@ -28,7 +28,7 @@ class camera {
 
     // Zoom molette : avance/recule la caméra le long de sa direction de visée
     void processMouseScroll(float yoffset) {
-        const float zoomStep = 2.5f;   // distance par cran de molette
+        const float zoomStep = 4.5f;   // distance par cran de molette
         position += front * yoffset * zoomStep;
     }
 

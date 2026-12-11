@@ -1,10 +1,10 @@
-// PlyLoader.cpp
+// PLYLoader.cpp
 
-#include "PlyLoader.hpp"
+#include "PLYLoader.hpp"
 
-PlyLoader::PlyLoader() : Error(false) {}
+PLYLoader::PLYLoader() : Error(false) {}
 
-int PlyLoader::TypeSize(const std::string& t) {
+int PLYLoader::TypeSize(const std::string& t) {
     if (t == "char"   || t == "uchar"  || t == "int8"  || t == "uint8")   return 1;
     if (t == "short"  || t == "ushort" || t == "int16" || t == "uint16")  return 2;
     if (t == "int"    || t == "uint"   || t == "float" || t == "int32"
@@ -14,7 +14,7 @@ int PlyLoader::TypeSize(const std::string& t) {
 }
 
 
-void PlyLoader::LoadFile(std::string filePath) {
+void PLYLoader::LoadFile(std::string filePath) {
     // Open in binary mode to prevent newline translations in binary PLY formats
     std::ifstream File3D(filePath, std::ios::binary);
     tabPoint.clear();
@@ -67,7 +67,7 @@ void PlyLoader::LoadFile(std::string filePath) {
 }
 
 
-void PlyLoader::HeaderReader(std::ifstream& File3D) {
+void PLYLoader::HeaderReader(std::ifstream& File3D) {
     std::string currentElement;
     std::string line;
     while (std::getline(File3D, line)) {
@@ -117,7 +117,8 @@ void PlyLoader::HeaderReader(std::ifstream& File3D) {
 
 
 
-void PlyLoader::AsciiLoader(std::ifstream& File3D) {
+
+void PLYLoader::AsciiLoader(std::ifstream& File3D) {
 // ASCII Reading
     std::string line;
     int ix = -1, iy = -1, iz = -1;
@@ -155,7 +156,7 @@ void PlyLoader::AsciiLoader(std::ifstream& File3D) {
     }
 }
 
-void PlyLoader::BinaryLoader(std::ifstream& File3D) {
+void PLYLoader::BinaryLoader(std::ifstream& File3D) {
     // Binary Little Endian Reading
     int ix = -1, iy = -1, iz = -1;
     for (size_t i = 0; i < vertexProps.size(); ++i) {
@@ -200,7 +201,7 @@ void PlyLoader::BinaryLoader(std::ifstream& File3D) {
     }
 }
 
-double PlyLoader::ReadScalar(std::ifstream& f, const std::string& type) {
+double PLYLoader::ReadScalar(std::ifstream& f, const std::string& type) {
     auto rd = [&](auto v) {
         f.read(reinterpret_cast<char*>(&v), sizeof(v));
         return static_cast<double>(v);
