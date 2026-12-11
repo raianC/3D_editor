@@ -150,7 +150,7 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
                         * g_modelRotation
                         * glm::translate(glm::mat4(1.0f), -g_modelCenter);
         glm::mat4 view = cam.getViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 10000.0f);
 
         unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
         unsigned int viewLoc  = glGetUniformLocation(shaderProgram, "view");
@@ -247,18 +247,18 @@ void Scene::window(){
     //glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
     glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
     
-    std::cout << "Debug 1: Avant glfwInit" << std::endl;
+    //std::cout << "Debug 1: Avant glfwInit" << std::endl;
     if (!glfwInit()) {
         std::cerr << "Failed to initialize GLFW\n";
         return;
     }
     
-    std::cout << "Debug 2: Avant window hints" << std::endl;
+    //std::cout << "Debug 2: Avant window hints" << std::endl;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    std::cout << "Debug 3: Avant glfwCreateWindow" << std::endl;
+    //std::cout << "Debug 3: Avant glfwCreateWindow" << std::endl;
     windowPtr = glfwCreateWindow(winWidth, winHeight, "3D Editor", nullptr, nullptr);
 
     if (!windowPtr) {
@@ -267,26 +267,26 @@ void Scene::window(){
         return;
     }
     
-    std::cout << "Debug 4.1: Avant set window user pointer" << std::endl;
+    //std::cout << "Debug 4.1: Avant set window user pointer" << std::endl;
     glfwSetWindowUserPointer(windowPtr, this);
 
-    std::cout << "Debug 4.2: Avant set key callback" << std::endl;
+    //std::cout << "Debug 4.2: Avant set key callback" << std::endl;
     glfwSetKeyCallback(windowPtr, key_callback);
 
-    std::cout << "Debug 4.3: Avant set cursor pos callback" << std::endl;
+    //std::cout << "Debug 4.3: Avant set cursor pos callback" << std::endl;
     glfwSetCursorPosCallback(windowPtr, mouse_callback);
 
     glfwSetScrollCallback(windowPtr, scroll_callback);
 
-    std::cout << "Debug 4.4: Avant set framebuffer size callback" << std::endl;
+    //std::cout << "Debug 4.4: Avant set framebuffer size callback" << std::endl;
     glfwSetFramebufferSizeCallback(windowPtr, framebuffer_size_callback);
 
     //glfwSetInputMode(windowPtr, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    std::cout << "Debug 4.5: Avant make context current" << std::endl;
+    //std::cout << "Debug 4.5: Avant make context current" << std::endl;
     glfwMakeContextCurrent(windowPtr);
 
-    std::cout << "Debug 5: Avant gladLoadGLLoader" << std::endl;
+    //std::cout << "Debug 5: Avant gladLoadGLLoader" << std::endl;
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cerr << "Failed to initialize GLAD\n";
         glfwDestroyWindow(windowPtr);

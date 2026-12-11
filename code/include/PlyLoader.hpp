@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <algorithm>
 
-class PlyLoader : public Loader {
+class PLYLoader : public Loader {
     private:
         bool Error;
         struct Property {
@@ -33,7 +33,7 @@ class PlyLoader : public Loader {
         int nbFaces = 0;
 
     public:
-        PlyLoader();
+        PLYLoader();
         void LoadFile(std::string filePath) override;
         int TypeSize(const std::string& type);
 
