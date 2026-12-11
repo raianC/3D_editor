@@ -1,7 +1,6 @@
 // ALgorithms.cpp
 
 #include "Algorithms.hpp"
-#include <eigen3/Eigen/Dense>
 #include <iostream>
 #include <unordered_map>
 
@@ -51,31 +50,45 @@ std::vector<HalfEdge*> Algorithms::getLinks(Vertex* origin){
     if(origin==nullptr||origin->getHalfEdge()==nullptr){
         return result;
     }
-    HalfEdge* current_he = origin->getHalfEdge();
-    result.push_back(current_he);
-    current_he = current_he->Twin()->Next();
-    result.push_back(current_he);
-    while(current_he!=origin->getHalfEdge()){
-        if (current_he->Twin() == nullptr) { 
-            border = true; break; 
-        }
 
+    HalfEdge* starting_he = origin->getHalfEdge();
+    HalfEdge* current_he = starting_he;
+    result.push_back(current_he);
+
+    if (current_he == nullptr) {
+        ALGO_ERR("missing Next() after Twin()");
+        return result;
+    }
+
+    if (current_he->Twin() == nullptr) { 
+        border = true; 
+    }else {
+        current_he = current_he->Twin()->Next();
+    }
+
+    while(current_he!=starting_he){
+        result.push_back(current_he);
         if (current_he == nullptr) {
              ALGO_ERR("missing Next() after Twin()");
              return result;
         }
 
+        if (current_he->Twin() == nullptr) { 
+            border = true; break; 
+        }
+
         current_he = current_he->Twin()->Next();
-        result.push_back(current_he);
     }
 
     if (border){
-        current_he = origin->getHalfEdge();
+        current_he = starting_he;
         while(current_he!=nullptr){
+
             if(current_he->Next()==nullptr||current_he->Next()->Next()==nullptr){
                 ALGO_ERR("incomplete face at " << current_he);
                 break;
             }
+
             current_he = current_he->Next()->Next()->Twin();
             if(current_he!=nullptr){
                 result.push_back(current_he);
@@ -89,8 +102,15 @@ std::vector<HalfEdge*> Algorithms::getLinks(Vertex* origin){
 
 std::vector<Vertex*> Algorithms::getNeighbors(Vertex* origin){
     std::vector<Vertex*> result;
-    for (HalfEdge* he : getLinks(origin))
+    for (HalfEdge* he : getLinks(origin)){
         result.push_back(he->Target());
+        
+        HalfEdge* n = he->Next();
+
+        if (n != nullptr && n->Next() != nullptr && n->Next()->Twin() == nullptr){
+            result.push_back(n->Target());
+        }
+    }
     return result;
 }
 
@@ -111,13 +131,24 @@ std::vector<Face*> Algorithms::getLinkedFaces(Vertex* origin){
 
 std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
     std::vector<Vertex*> visitedVertex = {};
-    std::vector<Vertex*> result = {};
-    Vertex* current_vert = origin;
-    for(int i = 0; i<n; i++){
-        result = getNeighbors(current_vert);
-        result = vector_differance(result,visitedVertex);
-
+    std::vector<Vertex*> VertexList = {origin};
+    std::vector<Vertex*> NewVertexList = {};
+    
+    for(int i =0;i<n;i++){
+        for(Vertex* current_vert: VertexList){
+            if(!IsIn(visitedVertex,current_vert)){
+                std::vector<Vertex*> temp = getNeighbors(current_vert);
+                NewVertexList = vector_union(NewVertexList,temp);
+                visitedVertex.push_back(current_vert);
+            }
+        }
+        VertexList = NewVertexList;
+        NewVertexList.clear();
     }
+    std::vector<Vertex*> result = {};
+    result = vector_differance(VertexList,visitedVertex);
+    
+    return result;
 }
 
 
@@ -125,20 +156,23 @@ std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
 
 
 
-void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& New_Vert_List,std::unordered_map<Vertex*,HalfEdge*>& prevMap,std::unordered_map<Vertex*, double>& distMap){
-    std::vector<HalfEdge*> HE_List = getLinks(vertex);
-    //removing already visited HE
-    for(auto it : HE_List){
-        double dist = distance(vertex,it->Target());
-        if(distMap[it->Target()]<dist+distMap[it->getOrigin()] && distMap[it->Target()]!=-1){
-            //New path isn't shorter
-            continue;
+void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& Vert_List,std::unordered_map<Vertex*,HalfEdge*>& prevMap,std::unordered_map<Vertex*, double>& distMap){
+    Vert_List.pop_back();
+    for(HalfEdge* he : getLinks(vertex)){
+        double newdist = distMap[vertex] + distance(vertex, he->Target());
+        
+        auto it = distMap.find(he->Target());
+        if (it != distMap.end() && it->second <= newdist) {
+            continue;   // already reached with a path at least as short
         }
 
         //New path is shorter
-        distMap[it->Target()] = dist+distMap[it->getOrigin()];
-        prevMap[it->Target()] = it;
-        New_Vert_List.push_back(it->Target()); 
+        distMap[he->Target()] = newdist;
+        prevMap[he->Target()] = he;
+
+        if (!IsIn(Vert_List, he->Target())){
+            Vert_List.push_back(he->Target()); 
+        }
     }
 
 }
@@ -149,31 +183,30 @@ void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& New_Vert_List,std:
 
 
 
-// Dikjstra algorithm that finds the shortest path based on distance
-std::vector<HalfEdge*> Algorithms::Dikjtra(Vertex* origin, Vertex* target){
+// Dijkstra algorithm that finds the shortest path based on distance
+std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
     
     if(origin==nullptr||target==nullptr){
-        ALGO_ERR("no path found between " << origin << " and " << target << " (disconnected mesh?)");
+        ALGO_ERR("null vertex given to Dijkstra");
         return {};
     }
 
-    std::vector<Vertex*> Vert_List = getNeighbors(origin);
-    std::vector<Vertex*> New_Vert_List = {};
+    std::vector<Vertex*> Vert_List = {origin};
 
     std::unordered_map<Vertex*, double>    distMap = {};
     std::unordered_map<Vertex*, HalfEdge*> prevMap = {};
+    distMap[origin] = 0.0;
+    
+    while(!Vert_List.empty()){
 
-    Vertex* current_vert = origin;
-
-    while(current_vert!=target){
-        for(auto it : Vert_List){
-            update(it,New_Vert_List,prevMap,distMap);
-        }
-
-        Vert_List = New_Vert_List;
-        New_Vert_List.clear();
-        current_vert = Vert_List.back();
-        Vert_List.pop_back();
+        update(Vert_List.back(),Vert_List,prevMap,distMap);
+        
+    }
+    
+    
+    if (origin != target && prevMap.find(target) == prevMap.end()) {
+        ALGO_ERR("no path found between " << origin << " and " << target << " (disconnected mesh?)");
+        return {};
     }
 
     // finds the path back to origin
@@ -184,13 +217,4 @@ std::vector<HalfEdge*> Algorithms::Dikjtra(Vertex* origin, Vertex* target){
     return result;
 
 
-}
-
-
-
-
-
-
-bool Algorithms::Is_visible(Vertex* origin, Vertex* target){
-    
 }

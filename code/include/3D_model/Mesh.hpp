@@ -19,6 +19,7 @@ class Mesh {
     public:
         Mesh(std::vector<Eigen::Vector3d> V,std::vector<std::vector<int>> F);
         ~Mesh();
+        
         void addVertex(Vertex* newvertex);
         void addFace(Face* newface);
         void addHalfEdge(HalfEdge* new_he);

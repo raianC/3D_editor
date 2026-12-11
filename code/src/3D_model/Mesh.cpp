@@ -145,7 +145,6 @@ void Mesh::DeleteVertex(Vertex* target) {
     if (it != tabVertex.end()) {
         std::swap(*it, tabVertex.back());
         tabVertex.pop_back();
-        delete target;        // free the object
     }
 }
 
@@ -155,7 +154,6 @@ void Mesh::DeleteHE(HalfEdge* target) {
     if (it != tabHE.end()) {
         std::swap(*it, tabHE.back());
         tabHE.pop_back();
-        delete target;
     }
 }
 
@@ -165,7 +163,6 @@ void Mesh::DeleteFace(Face* target) {
     if (it != tabFace.end()) {
         std::swap(*it, tabFace.back());
         tabFace.pop_back();
-        delete target;
     }
 }
 

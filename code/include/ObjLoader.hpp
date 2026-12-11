@@ -2,13 +2,17 @@
 
 #pragma once
 
-#include "Loader.hpp"
 #include <string>
 #include <vector>
 #include <fstream>
 #include <iostream>
 #include <sstream>
-#include <Eigen/Eigen/Dense>
+
+#if __has_include(<eigen3/Eigen/Dense>)
+    #include <eigen3/Eigen/Dense>
+#else
+    #include <Eigen/Eigen/Dense>
+#endif
 
 class ObjLoader {
     private:

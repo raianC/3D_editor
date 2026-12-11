@@ -10,13 +10,19 @@
 #include <string>
 #include <cstdint>
 #include <algorithm>
-#include <Eigen/Eigen/Dense>
+
+#if __has_include(<eigen3/Eigen/Dense>)
+    #include <eigen3/Eigen/Dense>
+#else
+    #include <Eigen/Eigen/Dense>
+#endif
 
 class PLYLoader {
     private:
         bool Error;
         std::vector<Eigen::Vector3d> tabPoint;
         std::vector<std::vector<int>> tabFace;
+        
         struct Property {
             std::string name;
             std::string type;        // scalar type, or the INDEX type for a list

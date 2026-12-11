@@ -1,4 +1,5 @@
 //Vertex.cpp
+
 #include "3D_model/Vertex.hpp"
 #include "3D_model/HalfEdge.hpp"
 

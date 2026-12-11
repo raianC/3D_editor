@@ -16,10 +16,17 @@ class Editor3D {
         PLYLoader plyLoader;
         ObjLoader objLoader;
 
+        std::vector<std::vector<Vertex*>> TrashcanV;
+        std::vector<std::vector<HalfEdge*>> TrashcanHE;
+        std::vector<std::vector<Face*>> TrashcanF;
+
     
     public:
         Editor3D();
         ~Editor3D();
+
+        void ClearTrash();
+        void Restore();
 
         void Run();
         void Quit();

@@ -4,6 +4,14 @@
 
 PLYLoader::PLYLoader() : Error(false) {}
 
+const std::vector<Eigen::Vector3d>& PLYLoader::GetPoints() const {
+    return tabPoint;
+}
+const std::vector<std::vector<int>>& PLYLoader::GetFaces() const {
+    return tabFace;
+}
+
+
 int PLYLoader::TypeSize(const std::string& t) {
     if (t == "char"   || t == "uchar"  || t == "int8"  || t == "uint8")   return 1;
     if (t == "short"  || t == "ushort" || t == "int16" || t == "uint16")  return 2;
