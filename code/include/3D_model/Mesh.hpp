@@ -21,8 +21,11 @@ class Mesh {
         ~Mesh();
         void addVertex(Vertex* newvertex);
         void addFace(Face* newface);
-        void RemoveVertex(Vertex* target);
-        void DeleteLinks(Vertex* target);
+
+        void DeleteVertex(Vertex* target);
+        void DeleteHE(HalfEdge* target);
+        void DeleteFace(Face* target);
+        
         const std::vector<Vertex*>& getVertices() const;
         const std::vector<Face*>& getFaces() const;
         const std::vector<HalfEdge*>& getHalfEdges() const;

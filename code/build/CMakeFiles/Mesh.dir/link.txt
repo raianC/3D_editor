@@ -1,2 +1,0 @@
-/usr/bin/ar qc libMesh.a CMakeFiles/Mesh.dir/src/3D_model/Mesh.cpp.o
-/usr/bin/ranlib libMesh.a

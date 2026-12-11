@@ -2,6 +2,7 @@
 
 #include "3D_model/Mesh.hpp"
 #include <iostream>
+#include <algorithm>
 
 
 Mesh::Mesh(std::vector<Eigen::Vector3d> V,std::vector<std::vector<int>> F){
@@ -104,7 +105,7 @@ Mesh::Mesh(std::vector<Eigen::Vector3d> V,std::vector<std::vector<int>> F){
     for (int i=0; i<V.size(); ++i){
         gravcenter += V[i];
     }
-    gravcenter /= static_cast<double>(V.size());
+    gravcenter /= V.size();
     std::cout << "Gravity center determined: " << gravcenter.transpose() << std::endl;
 }
 
@@ -134,27 +135,25 @@ void Mesh::addFace(Face* newface){
     tabFace.push_back(newface);
 }
 
-void Mesh::RemoveVertex(Vertex* target){
-    for (int i = 0; i<tabVertex.size();i++){
-        if (tabVertex[i] == target ){
-            DeleteLinks(target);
-            delete tabVertex[i];
-        }
-    }
+void Mesh::DeleteVertex(Vertex* target){
+    std::vector<Vertex*>::iterator index = std::find(tabVertex.begin(),tabVertex.end(),target);
+
+    delete target;
+    delete tabVertex[index];
 }
 
-void Mesh::DeleteLinks(Vertex* target){
-    HalfEdge* current_he = target->getHalfEdge();
-    HalfEdge* next_he = current_he->Twin();
-    while(current_he!=nullptr){
-        delete current_he;
-        current_he = next_he;
-        if(current_he->Target()==target){
-            next_he = current_he->Next();
-            continue;
-        }
-        next_he = current_he->Twin();
-    }
+void Mesh::DeleteHE(HalfEdge* target){
+    std::vector<HalfEdge*>::iterator index = std::find(tabHE.begin(),tabHE.end(),target);
+
+    delete target;
+    delete tabHE[index];
+}
+
+void Mesh::DeleteFace(Face* target){
+    std::vector<Face*>::iterator index = std::find(tabFace.begin(),tabFace.end(),target);
+
+    delete target;
+    delete tabFace[index];
 }
 
 const std::vector<Vertex*>& Mesh::getVertices() const {

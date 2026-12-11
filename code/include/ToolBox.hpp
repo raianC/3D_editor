@@ -2,16 +2,21 @@
 
 #include <3D_model/Vertex.hpp>
 #include <3D_model/Mesh.hpp>
+#include <Algorithms.hpp>
 
 class ToolBox{
+    private:
+        Algorithms algo;
+        std::vector<Vertex*> currentSelection;
+
     public:
-        void Selection();// tool for selecting vertex
-        void Move(Vertex* target, Eigen::Vector3d distance); // tool to move vertexs around
+        void Selection(int amount);// tool for selecting vertex
+        void Move(Eigen::Vector3d distance); // tool to move vertexs around
         
         // tools for change in topologie
-        void Delete(Mesh* mesh , Vertex* newVertex);
-        void Delete(Mesh* mesh, std::vector<Vertex*> vectorlist);    
-        void AddVertex(Mesh* mesh, Vertex* target);
+        void Delete(Mesh* mesh);
+
+        void AddVertex(Mesh* mesh, Eigen::Vector3d position);
         
-        void LinkVertex(Vertex* target, Vertex* newNeignbord);
+        void LinkVertex(Mesh mesh);
 };

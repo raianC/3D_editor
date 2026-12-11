@@ -20,6 +20,10 @@ Face* HalfEdge::getFace(){
     return face;
 }
 
+Vertex* HalfEdge::getOrigin(){
+    return this->next->next->Target();
+}
+
 void HalfEdge::setTarget(Vertex* vtx){
     target = vtx;
 }

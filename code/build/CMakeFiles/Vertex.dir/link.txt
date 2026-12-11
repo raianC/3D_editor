@@ -1,2 +1,0 @@
-/usr/bin/ar qc libVertex.a CMakeFiles/Vertex.dir/src/3D_model/Vertex.cpp.o
-/usr/bin/ranlib libVertex.a
