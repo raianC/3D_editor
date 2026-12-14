@@ -157,12 +157,4 @@ void Editor3D::ClearTrash(){
     TrashcanV.clear();
 }
 
-void Editor3D::Run(){
-
-}
-
-void Editor3D::Quit(){
-
-}
-
 

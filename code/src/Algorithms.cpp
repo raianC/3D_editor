@@ -175,24 +175,24 @@ std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
 
 
 
-void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& Vert_List,std::unordered_map<Vertex*,HalfEdge*>& prevMap,std::unordered_map<Vertex*, double>& distMap){
-    Vert_List.pop_back();
-    for(HalfEdge* he : getLinks(vertex)){
-        double newdist = distMap[vertex] + distance(vertex, he->Target());
-        
-        auto it = distMap.find(he->Target());
-        if (it != distMap.end() && it->second <= newdist) {
-            continue;   // already reached with a path at least as short
-        }
+void Algorithms::update(Point& current,std::set<Point>& vertexSet,std::unordered_map<Vertex*,Point>& bestKnownPoint){
+    for(HalfEdge* he : getLinks(current.vertex)){
+            Vertex* next = he->Target();
+            double newdist = current.dist + distance(current.vertex, next);
 
-        //New path is shorter
-        distMap[he->Target()] = newdist;
-        prevMap[he->Target()] = he;
+            auto it = bestKnownPoint.find(next);
+            if(it != bestKnownPoint.end() && it->second.dist <= newdist){
+                continue;   // already reached with a path at least as short
+            }
 
-        if (!IsIn(Vert_List, he->Target())){
-            Vert_List.push_back(he->Target()); 
+            // New path is shorter: replace the old entry in the set
+            if(it != bestKnownPoint.end()){
+                vertexSet.erase(it->second);
+            }
+            Point newPoint = {next, he, newdist};
+            bestKnownPoint[next] = newPoint;
+            vertexSet.insert(newPoint);
         }
-    }
 
 }
 
@@ -204,34 +204,40 @@ void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& Vert_List,std::uno
 
 // Dijkstra algorithm that finds the shortest path based on distance
 std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
-    
+
     if(origin==nullptr||target==nullptr){
         ALGO_ERR("null vertex given to Dijkstra");
         return {};
     }
 
-    std::vector<Vertex*> Vert_List = {origin};
-
-    std::unordered_map<Vertex*, double>    distMap = {};
-    std::unordered_map<Vertex*, HalfEdge*> prevMap = {};
-    distMap[origin] = 0.0;
+    std::set<Point> vertexSet;                // vertices still to visit
+    std::unordered_map<Vertex*, Point> bestKnownPoint;
+    Point start = {origin, nullptr, 0.0};
+    vertexSet.insert(start);
+    bestKnownPoint[origin] = start;
     
-    while(!Vert_List.empty()){
+    while(!vertexSet.empty()){
+        // the first element of a set is the smallest one
+        Point current = *vertexSet.begin();
+        vertexSet.erase(vertexSet.begin());   // visited, so it leaves the set
 
-        update(Vert_List.back(),Vert_List,prevMap,distMap);
-        
+        if(current.vertex == target){
+            break;
+        }
+        update(current,vertexSet,bestKnownPoint);
     }
     
     
-    if (origin != target && prevMap.find(target) == prevMap.end()) {
+    if(bestKnownPoint.find(target) == bestKnownPoint.end()){
         ALGO_ERR("no path found between " << origin << " and " << target << " (disconnected mesh?)");
         return {};
     }
 
     // finds the path back to origin
     std::vector<HalfEdge*> result;
-    for (Vertex* vertex = target; vertex != origin; vertex = prevMap[vertex]->getOrigin())
-        result.push_back(prevMap[vertex]);
+    for(Vertex* vertex = target; vertex != origin; vertex = bestKnownPoint[vertex].prev->getOrigin()){
+        result.push_back(bestKnownPoint[vertex].prev);
+    }
     std::reverse(result.begin(), result.end());
     return result;
 
@@ -241,9 +247,11 @@ std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
 
 
 std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<HalfEdge*> borderList){
-    
+    std::unordered_map<HalfEdge*,Face*> temp = {}; // Placeholder
+    return temp;
 }
 
 std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<Vertex*> borderPointList){
-    
+    std::unordered_map<HalfEdge*,Face*> temp = {};  // Placeholder
+    return temp;
 }

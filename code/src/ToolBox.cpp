@@ -5,31 +5,7 @@
 #define Tool_ERR(msg) \
     std::cerr << "[ToolBox::" << __func__ << "] " << msg << std::endl
 
-// ---------------------------------------------------------------------------
-// Petits utilitaires locaux au fichier
-// ---------------------------------------------------------------------------
-namespace {
-
-template <typename T>
-bool contains(const std::vector<T>& v, const T& x){
-    return std::find(v.begin(), v.end(), x) != v.end();
-}
-
-template <typename T>
-void eraseValue(std::vector<T>& v, const T& x){
-    v.erase(std::remove(v.begin(), v.end(), x), v.end());
-}
-
-} // namespace
-
-// ---------------------------------------------------------------------------
-
-
-
-
-
 // EditResult operators    
-
 
 void EditResult::operator+=(const EditResult& other){
     for(Vertex* vertex: other.removedV){
@@ -139,7 +115,8 @@ HalfEdge* ToolBox::LinkVertexBorder(Vertex* origin, Vertex* target){
 std::vector<HalfEdge*> ToolBox::LinkVertex(Vertex* origin, Vertex* target){
 
     std::vector<Vertex*> Neighbors = algo.getNeighbors(origin);
-    if(contains(Neighbors, target)){
+    std::vector<HalfEdge*> result = {};
+    if(algo.IsIn(Neighbors, target)){
         std::cout<<"Link already exist"<<std::endl;
         return result;
     }
@@ -405,8 +382,10 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     std::vector<HalfEdge*> newHE = LinkVertex(newVertex,Points[0]);
 
     for(int i=1; i<4;i++){
-        newHE = algo.vector_union(newHE,LinkVertex(newVertex,Points[i])); // add the other HalfEdges to the back
+        std::vector<HalfEdge*> temp = LinkVertex(newVertex,Points[i]);
+        newHE = algo.vector_union(newHE,temp); // add the other HalfEdges to the back
     }
+
     newHE[0]->setNext(he->Twin()->Next());
     newHE[4]->setNext(newHE[0]);
     newHE[3]->setNext(he->Twin()->Next()->Next());

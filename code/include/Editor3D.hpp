@@ -30,9 +30,19 @@ class Editor3D {
         Editor3D();
         ~Editor3D();
 
+        std::vector<Vertex*> GetNeighbors(Vertex* v);
+        std::vector<HalfEdge*> GetLinks(Vertex* v);
+        std::vector<HalfEdge*> ShortestPath(Vertex* from, Vertex* to);
+
+        void SetupKeyBind();
+        std::vector<HalfEdge*> ShortestPathBetweenSelection();
+        std::vector<HalfEdge*> LinksOfSelection();
+        std::vector<Vertex*> NeighborsOfSelection();
+
+
         void ClearTrash();
         void Restore();
 
-        void Run();
-        void Quit();
+        bool Run(std::vector<HalfEdge*> halfEdges);
+
 };
