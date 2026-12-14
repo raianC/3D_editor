@@ -24,7 +24,7 @@ static std::vector<Vertex*> g_vertices;    // sommets uniques du mesh affiché
 static ToolBox  g_defaultToolbox;          // ToolBox par défaut (si l'éditeur n'en fournit pas)
 static ToolBox* g_toolbox = &g_defaultToolbox;   // la sélection vit dans la ToolBox
 
-// Raccourcis clavier
+// Raccourcis clavier (remplacent l'ancienne barre d'outils)
 struct KeyBinding {
     int                   key;                 // GLFW_KEY_xxx
     std::string           label;
@@ -48,6 +48,50 @@ void main()
     FragColor = vec4(uColor, 1.0);
 }
 )";
+
+// Shaders des faces : position + normale, éclairage simple lié à la caméra, couleur uniforme (beige)
+static const char* faceVertexSource = R"(
+#version 330 core
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aNormal;
+
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
+uniform mat3 normalMatrix;   // transpose(inverse(mat3(view * model)))
+
+out vec3 vNormal;           // normale en repère caméra
+
+void main()
+{
+    vNormal = normalize(normalMatrix * aNormal);
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
+}
+)";
+
+static const char* faceFragmentSource = R"(
+#version 330 core
+in vec3 vNormal;
+out vec4 FragColor;
+
+uniform vec3 uColor;
+
+void main()
+{
+    vec3 n    = normalize(vNormal);
+    vec3 key  = normalize(vec3( 0.3,  0.5, 1.0));   // lumière principale (vient de la caméra)
+    vec3 fill = normalize(vec3(-0.6, -0.2, 0.4));   // lumière d'appoint
+    // abs() : les deux côtés d'une face sont éclairés (orientation du maillage non garantie)
+    float diff = abs(dot(n, key)) * 0.65 + abs(dot(n, fill)) * 0.20;
+    vec3 color = uColor * (0.25 + diff);            // 0.25 = lumière ambiante
+    FragColor = vec4(min(color, vec3(1.0)), 1.0);
+}
+)";
+
+static const glm::vec3 BEIGE(0.96f, 0.87f, 0.70f);
+static bool g_showFaces = true;    // F2
+static bool g_showEdges = true;    // F3
+static bool g_showVertices = true; // F4
 
 // Compile un vertex + fragment shader et renvoie le programme lié
 static unsigned int buildProgram(const char* vsSrc, const char* fsSrc)
@@ -178,6 +222,9 @@ static void printHelp()
               << "Maj + clic droit     : ajouter / retirer de la selection\n"
               << "Retour arriere       : deselectionner\n"
               << "F1                   : afficher cette aide\n"
+              << "F2                   : afficher / cacher les faces\n"
+              << "F3                   : afficher / cacher les aretes\n"
+              << "F4                   : afficher / cacher les sommets\n"
               << "Echap                : quitter\n";
     for (const KeyBinding& b : g_bindings)
     {
@@ -191,7 +238,7 @@ static void printHelp()
 // ---------------------------------------------------------------------------
 
 Scene::Scene()
-    : cam(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f) {
+    : cam(glm::vec3(0.0f, 3.0f, 6.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f) {
     // Constructor implementation
 }
 
@@ -200,6 +247,7 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
     // Programme principal (arêtes) et programme des surcouches (couleur uniforme)
     unsigned int shaderProgram = buildProgram(vertexShaderSource, fragmentShaderSource);
     unsigned int selProgram    = buildProgram(vertexShaderSource, overlayFragmentSource);
+    unsigned int faceProgram   = buildProgram(faceVertexSource, faceFragmentSource);
 
     // VAO / VBO
     unsigned int VAO;
@@ -289,6 +337,60 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
     glEnableVertexAttribArray(0);
     glBindVertexArray(0);
 
+    // Triangles des faces (position + normale plate) pour l'affichage plein.
+    // Les faces à plus de 3 côtés sont découpées en éventail.
+    std::vector<float> faceData;
+    {
+        std::unordered_set<Face*> seenFaces;
+        for (HalfEdge* he : halfEdges)
+        {
+            if (!he) continue;
+            Face* f = he->getFace();
+            if (!f || !seenFaces.insert(f).second) continue;
+
+            std::vector<glm::vec3> poly;
+            HalfEdge* h = he;
+            do {
+                if (!h || !h->Target()) { poly.clear(); break; }
+                Eigen::Vector3d p = h->Target()->getPosition();
+                poly.emplace_back((float)p[0], (float)p[1], (float)p[2]);
+                h = h->Next();
+            } while (h != he && poly.size() < 64);
+
+            if (poly.size() < 3 || h != he) continue;   // face incomplète
+
+            for (size_t i = 1; i + 1 < poly.size(); i++)
+            {
+                glm::vec3 n = glm::cross(poly[i] - poly[0], poly[i + 1] - poly[0]);
+                float len = glm::length(n);
+                if (len < 1e-12f) continue;              // triangle dégénéré
+                n /= len;
+                for (const glm::vec3& v : { poly[0], poly[i], poly[i + 1] })
+                    faceData.insert(faceData.end(), { v.x, v.y, v.z, n.x, n.y, n.z });
+            }
+        }
+    }
+    const GLsizei faceVertexCount = static_cast<GLsizei>(faceData.size() / 6);
+
+
+    std::vector<float> bluePoints;
+    for (Vertex* v : g_vertices)
+    {
+    Eigen::Vector3d p = v->getPosition();
+    bluePoints.insert(bluePoints.end(), { (float)p[0], (float)p[1], (float)p[2] });
+    }
+    unsigned int faceVAO, faceVBO;
+    glGenVertexArrays(1, &faceVAO);
+    glGenBuffers(1, &faceVBO);
+    glBindVertexArray(faceVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, faceVBO);
+    glBufferData(GL_ARRAY_BUFFER, faceData.size() * sizeof(float), faceData.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glBindVertexArray(0);
+
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
     std::string lastTitle;
@@ -321,20 +423,41 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
 
         g_mvp = projection * view * model;
 
-        // --- Arêtes ---
-        glUseProgram(shaderProgram);
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"),      1, GL_FALSE, glm::value_ptr(model));
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"),       1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+        // --- Faces (beige) ---
+        if (g_showFaces && faceVertexCount > 0)
+        {
+            glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(view * model)));
 
-        glBindVertexArray(VAO);
-        glLineWidth(2.0f);
+            glUseProgram(faceProgram);
+            glUniformMatrix4fv(glGetUniformLocation(faceProgram, "model"),      1, GL_FALSE, glm::value_ptr(model));
+            glUniformMatrix4fv(glGetUniformLocation(faceProgram, "view"),       1, GL_FALSE, glm::value_ptr(view));
+            glUniformMatrix4fv(glGetUniformLocation(faceProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+            glUniformMatrix3fv(glGetUniformLocation(faceProgram, "normalMatrix"), 1, GL_FALSE, glm::value_ptr(normalMatrix));
+            glUniform3f(glGetUniformLocation(faceProgram, "uColor"), BEIGE.r, BEIGE.g, BEIGE.b);
 
-        glDrawArrays(
-            GL_LINES,
-            0,
-            static_cast<GLsizei>(vertices.size() / 3)
-        );
+            // léger décalage en profondeur pour que les arêtes ne "clignotent" pas sur les faces
+            glEnable(GL_POLYGON_OFFSET_FILL);
+            glPolygonOffset(1.0f, 1.0f);
+            glBindVertexArray(faceVAO);
+            glDrawArrays(GL_TRIANGLES, 0, faceVertexCount);
+            glDisable(GL_POLYGON_OFFSET_FILL);
+        }
+
+        // --- Arêtes --- (marron foncé par-dessus les faces, shader d'origine sinon)
+        if (g_showEdges)
+        {
+            unsigned int edgeProgram = g_showFaces ? selProgram : shaderProgram;
+            glUseProgram(edgeProgram);
+            glUniformMatrix4fv(glGetUniformLocation(edgeProgram, "model"),      1, GL_FALSE, glm::value_ptr(model));
+            glUniformMatrix4fv(glGetUniformLocation(edgeProgram, "view"),       1, GL_FALSE, glm::value_ptr(view));
+            glUniformMatrix4fv(glGetUniformLocation(edgeProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+            if (g_showFaces)
+                glUniform3f(glGetUniformLocation(edgeProgram, "uColor"), 0.30f, 0.22f, 0.15f);
+
+            glBindVertexArray(VAO);
+            glLineWidth(g_showFaces ? 1.0f : 2.0f);
+            glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertices.size() / 3));
+        }
 
         // --- Surcouches : mise en évidence puis sélection ---
         glUseProgram(selProgram);
@@ -343,8 +466,7 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
         glUniformMatrix4fv(glGetUniformLocation(selProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
         int colorLoc = glGetUniformLocation(selProgram, "uColor");
 
-        auto drawOverlay = [&](const std::vector<float>& data, GLenum mode,
-                               float r, float g, float b, float lineWidth, float pointSize)
+        auto drawOverlay = [&](const std::vector<float>& data, GLenum mode,float r, float g, float b, float lineWidth, float pointSize)
         {
             if (data.empty()) return;
             glUniform3f(colorLoc, r, g, b);
@@ -355,6 +477,10 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
             glPointSize(pointSize);
             glDrawArrays(mode, 0, static_cast<GLsizei>(data.size() / 3));
         };
+        if (g_showVertices)
+        {
+            drawOverlay(bluePoints, GL_POINTS, 0.25f, 0.50f, 1.0f, 1.0f, 5.0f);
+        }
 
         glDisable(GL_DEPTH_TEST);   // toujours visibles par-dessus les arêtes
 
@@ -419,6 +545,9 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
     glDeleteBuffers(1, &VBO);
     glDeleteVertexArrays(1, &selVAO);
     glDeleteBuffers(1, &selVBO);
+    glDeleteVertexArrays(1, &faceVAO);
+    glDeleteBuffers(1, &faceVBO);
+    glDeleteProgram(faceProgram);
     glDeleteProgram(shaderProgram);
     glDeleteProgram(selProgram);
 }
@@ -480,6 +609,9 @@ void Scene::key_callback(GLFWwindow* window, int key, int scancode, int action, 
         case GLFW_KEY_ESCAPE:    glfwSetWindowShouldClose(window, true); return;
         case GLFW_KEY_BACKSPACE: clearSelection(); return;
         case GLFW_KEY_F1:        printHelp();      return;
+        case GLFW_KEY_F2:        g_showFaces = !g_showFaces; return;
+        case GLFW_KEY_F3:        g_showEdges = !g_showEdges; return;
+        case GLFW_KEY_F4:        g_showVertices = !g_showVertices; return;
         default: break;
     }
 
