@@ -21,4 +21,6 @@ class Face {
 
         std::vector<Vertex*> getPoints();
         Eigen::Vector3d getNormal();
+
+        void operator=(Face* other);
 };

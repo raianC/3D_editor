@@ -25,3 +25,4 @@ class ObjLoader {
         const std::vector<Eigen::Vector3d>& GetPoints() const;
         const std::vector<std::vector<int>>& GetFaces() const;
 };
+

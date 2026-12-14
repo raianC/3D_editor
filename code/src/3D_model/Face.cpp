@@ -33,3 +33,7 @@ Eigen::Vector3d Face::getNormal(){
     Eigen::Vector3d normal = (v1->getPosition()-v0->getPosition()).cross(v2->getPosition()-v0->getPosition());
     return normal;
 }
+
+void Face::operator=(Face* other){
+    this->halfedge = other->getHalfEdge();
+}

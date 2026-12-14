@@ -218,3 +218,13 @@ std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
 
 
 }
+
+
+
+std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<HalfEdge*> borderList){
+    
+}
+
+std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<Vertex*> borderPointList){
+    
+}
