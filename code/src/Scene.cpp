@@ -2,63 +2,204 @@
 #include "Scene.hpp"
 #include <stdlib.h>
 #include <vector>
+#include <unordered_set>
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <string>
+#include <iostream>
+#include <ToolBox.hpp>
 
-// Rotation de l'objet (clic gauche maintenu + déplacement souris).
-// Variables locales au fichier pour ne pas toucher à Scene.hpp.
+// ---------------------------------------------------------------------------
+// Variables locales au fichier (pour ne pas toucher à Scene.hpp)
+// ---------------------------------------------------------------------------
+
+// Rotation de l'objet (clic gauche maintenu + déplacement souris)
 static glm::mat4 g_modelRotation = glm::mat4(1.0f);
 static glm::vec3 g_modelCenter   = glm::vec3(0.0f);
 
-Scene::Scene() 
+// Sélection par la souris (clic droit)
+static glm::mat4 g_mvp(1.0f);              // projection * view * model de la dernière frame
+static std::vector<Vertex*> g_vertices;    // sommets uniques du mesh affiché
+static ToolBox  g_defaultToolbox;          // ToolBox par défaut (si l'éditeur n'en fournit pas)
+static ToolBox* g_toolbox = &g_defaultToolbox;   // la sélection vit dans la ToolBox
+
+// Raccourcis clavier
+struct KeyBinding {
+    int                   key;                 // GLFW_KEY_xxx
+    std::string           label;
+    std::function<void()> action;
+    int                   requiredSelection;   // nb de sommets requis, -1 = toujours actif
+};
+static std::vector<KeyBinding> g_bindings;
+static std::string g_status;               // affiché dans le titre de la fenêtre
+
+// Mise en évidence (résultat des algorithmes)
+static std::vector<Vertex*>   g_hlVertices;
+static std::vector<HalfEdge*> g_hlEdges;
+
+// Fragment shader des surcouches (sélection, mise en évidence) : couleur uniforme
+static const char* overlayFragmentSource = R"(
+#version 330 core
+out vec4 FragColor;
+uniform vec3 uColor;
+void main()
+{
+    FragColor = vec4(uColor, 1.0);
+}
+)";
+
+// Compile un vertex + fragment shader et renvoie le programme lié
+static unsigned int buildProgram(const char* vsSrc, const char* fsSrc)
+{
+    int success;
+    char infoLog[512];
+
+    unsigned int vs = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vs, 1, &vsSrc, nullptr);
+    glCompileShader(vs);
+    glGetShaderiv(vs, GL_COMPILE_STATUS, &success);
+    if (!success)
+    {
+        glGetShaderInfoLog(vs, 512, nullptr, infoLog);
+        std::cerr << "Erreur vertex shader :\n" << infoLog << std::endl;
+    }
+
+    unsigned int fs = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fs, 1, &fsSrc, nullptr);
+    glCompileShader(fs);
+    glGetShaderiv(fs, GL_COMPILE_STATUS, &success);
+    if (!success)
+    {
+        glGetShaderInfoLog(fs, 512, nullptr, infoLog);
+        std::cerr << "Erreur fragment shader :\n" << infoLog << std::endl;
+    }
+
+    unsigned int program = glCreateProgram();
+    glAttachShader(program, vs);
+    glAttachShader(program, fs);
+    glLinkProgram(program);
+    glGetProgramiv(program, GL_LINK_STATUS, &success);
+    if (!success)
+    {
+        glGetProgramInfoLog(program, 512, nullptr, infoLog);
+        std::cerr << "Erreur linking shader :\n" << infoLog << std::endl;
+    }
+
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+    return program;
+}
+
+// Retourne le sommet le plus proche du curseur (en pixels), ou nullptr
+static Vertex* pickVertex(GLFWwindow* window, double mouseX, double mouseY, float maxDistPx = 12.0f)
+{
+    int w, h;
+    glfwGetWindowSize(window, &w, &h);   // même repère que glfwGetCursorPos
+    if (w <= 0 || h <= 0) return nullptr;
+
+    Vertex* best = nullptr;
+    float bestDist = maxDistPx;
+
+    for (Vertex* v : g_vertices)
+    {
+        Eigen::Vector3d p = v->getPosition();
+        glm::vec4 clip = g_mvp * glm::vec4((float)p[0], (float)p[1], (float)p[2], 1.0f);
+        if (clip.w <= 0.0f) continue;                       // derrière la caméra
+
+        glm::vec3 ndc = glm::vec3(clip) / clip.w;
+        if (ndc.z > 1.0f) continue;                         // au-delà du far plane
+
+        float sx = (ndc.x * 0.5f + 0.5f) * w;
+        float sy = (1.0f - (ndc.y * 0.5f + 0.5f)) * h;      // l'axe Y de la souris est inversé
+
+        float dx = sx - (float)mouseX;
+        float dy = sy - (float)mouseY;
+        float dist = std::sqrt(dx * dx + dy * dy);
+
+        if (dist < bestDist) { bestDist = dist; best = v; }
+    }
+    return best;
+}
+
+static void clearHighlight()
+{
+    g_hlVertices.clear();
+    g_hlEdges.clear();
+}
+
+// Sélection (stockée dans la ToolBox)
+static void selectOnly(Vertex* v)
+{
+    std::vector<Vertex*>& sel = g_toolbox->getSelectionV();
+    sel.clear();
+    sel.push_back(v);
+}
+
+static void toggleSelect(Vertex* v)
+{
+    std::vector<Vertex*>& sel = g_toolbox->getSelectionV();
+    auto it = std::find(sel.begin(), sel.end(), v);
+    if (it != sel.end()) sel.erase(it);
+    else                 sel.push_back(v);
+}
+
+static void clearSelection()
+{
+    g_toolbox->ResetSelection();
+    clearHighlight();
+    g_status.clear();
+}
+
+// Nom lisible d'une touche (pour l'aide affichée dans la console)
+static std::string keyName(int key)
+{
+    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12) return "F" + std::to_string(key - GLFW_KEY_F1 + 1);
+    switch (key)
+    {
+        case GLFW_KEY_SPACE:     return "Espace";
+        case GLFW_KEY_ENTER:     return "Entree";
+        case GLFW_KEY_BACKSPACE: return "Retour arriere";
+        case GLFW_KEY_DELETE:    return "Suppr";
+        case GLFW_KEY_TAB:       return "Tab";
+        default: break;
+    }
+    const char* n = glfwGetKeyName(key, 0);
+    if (n) { std::string s(n); for (auto& c : s) c = (char)std::toupper((unsigned char)c); return s; }
+    return "touche " + std::to_string(key);
+}
+
+static void printHelp()
+{
+    std::cout << "\n===== Commandes =====\n"
+              << "Clic gauche + souris : tourner l'objet\n"
+              << "Molette              : zoom\n"
+              << "Clic droit           : selectionner un sommet\n"
+              << "Maj + clic droit     : ajouter / retirer de la selection\n"
+              << "Retour arriere       : deselectionner\n"
+              << "F1                   : afficher cette aide\n"
+              << "Echap                : quitter\n";
+    for (const KeyBinding& b : g_bindings)
+    {
+        std::cout << keyName(b.key) << " : " << b.label;
+        if (b.requiredSelection >= 0) std::cout << "  (" << b.requiredSelection << " sommet(s) selectionne(s))";
+        std::cout << "\n";
+    }
+    std::cout << "=====================\n" << std::endl;
+}
+
+// ---------------------------------------------------------------------------
+
+Scene::Scene()
     : cam(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f) {
     // Constructor implementation
 }
 
 
 void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
-    unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
-
-    glShaderSource(vertexShader, 1, &vertexShaderSource, nullptr);
-    glCompileShader(vertexShader);
-
-    // Vérification compilation
-    int success;
-    char infoLog[512];
-
-    glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-        glGetShaderInfoLog(vertexShader, 512, nullptr, infoLog);
-        std::cerr << "Erreur vertex shader :\n" << infoLog << std::endl;
-    }
-
-    unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, nullptr);
-    glCompileShader(fragmentShader);
-
-    glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-        glGetShaderInfoLog(fragmentShader, 512, nullptr, infoLog);
-        std::cerr << "Erreur fragment shader :\n" << infoLog << std::endl;
-    }
-
-    unsigned int shaderProgram = glCreateProgram();
-
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
-
-    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-    if (!success)
-    {
-        glGetProgramInfoLog(shaderProgram, 512, nullptr, infoLog);
-        std::cerr << "Erreur linking shader :\n" << infoLog << std::endl;
-    }
-
-    // Les shaders individuels ne sont plus nécessaires
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
+    // Programme principal (arêtes) et programme des surcouches (couleur uniforme)
+    unsigned int shaderProgram = buildProgram(vertexShaderSource, fragmentShaderSource);
+    unsigned int selProgram    = buildProgram(vertexShaderSource, overlayFragmentSource);
 
     // VAO / VBO
     unsigned int VAO;
@@ -77,7 +218,7 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
         if (he == nullptr)
             continue;
 
-        Vertex* origin = he->Twin()->Target();
+        Vertex* origin = he->getOrigin();
         Vertex* target = he->Target();
 
         if (origin == nullptr || target == nullptr)
@@ -95,6 +236,21 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
         vertices.push_back(static_cast<float>(posTar[0]));
         vertices.push_back(static_cast<float>(posTar[1]));
         vertices.push_back(static_cast<float>(posTar[2]));
+    }
+
+    // Liste des sommets uniques (pour le picking)
+    g_vertices.clear();
+    clearSelection();
+    {
+        std::unordered_set<Vertex*> seen;
+        for (HalfEdge* he : halfEdges)
+        {
+            if (!he) continue;
+            Vertex* a = he->getOrigin();
+            Vertex* b = he->Target();
+            if (a && seen.insert(a).second) g_vertices.push_back(a);
+            if (b && seen.insert(b).second) g_vertices.push_back(b);
+        }
     }
 
     // Centre de la boite englobante : sert de pivot pour la rotation
@@ -123,8 +279,21 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // VAO / VBO dynamique pour les surcouches (sélection, mise en évidence)
+    unsigned int selVAO, selVBO;
+    glGenVertexArrays(1, &selVAO);
+    glGenBuffers(1, &selVBO);
+    glBindVertexArray(selVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, selVBO);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glBindVertexArray(0);
+
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
+    std::string lastTitle;
+
+    printHelp();
 
     while (!glfwWindowShouldClose(window))
     {
@@ -138,8 +307,6 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        glUseProgram(shaderProgram);
-
         // Aspect ratio dynamique + far plane augmenté
         float aspect = (winHeight > 0)
             ? static_cast<float>(winWidth) / static_cast<float>(winHeight)
@@ -152,13 +319,13 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
         glm::mat4 view = cam.getViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 10000.0f);
 
-        unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
-        unsigned int viewLoc  = glGetUniformLocation(shaderProgram, "view");
-        unsigned int projLoc  = glGetUniformLocation(shaderProgram, "projection");
+        g_mvp = projection * view * model;
 
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-        glUniformMatrix4fv(viewLoc,  1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(projLoc,  1, GL_FALSE, glm::value_ptr(projection));
+        // --- Arêtes ---
+        glUseProgram(shaderProgram);
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"),      1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"),       1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
         glBindVertexArray(VAO);
         glLineWidth(2.0f);
@@ -169,6 +336,80 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
             static_cast<GLsizei>(vertices.size() / 3)
         );
 
+        // --- Surcouches : mise en évidence puis sélection ---
+        glUseProgram(selProgram);
+        glUniformMatrix4fv(glGetUniformLocation(selProgram, "model"),      1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix4fv(glGetUniformLocation(selProgram, "view"),       1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(glGetUniformLocation(selProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+        int colorLoc = glGetUniformLocation(selProgram, "uColor");
+
+        auto drawOverlay = [&](const std::vector<float>& data, GLenum mode,
+                               float r, float g, float b, float lineWidth, float pointSize)
+        {
+            if (data.empty()) return;
+            glUniform3f(colorLoc, r, g, b);
+            glBindVertexArray(selVAO);
+            glBindBuffer(GL_ARRAY_BUFFER, selVBO);
+            glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(float), data.data(), GL_DYNAMIC_DRAW);
+            glLineWidth(lineWidth);
+            glPointSize(pointSize);
+            glDrawArrays(mode, 0, static_cast<GLsizei>(data.size() / 3));
+        };
+
+        glDisable(GL_DEPTH_TEST);   // toujours visibles par-dessus les arêtes
+
+        // Arêtes mises en évidence (jaune) : liens, plus court chemin
+        {
+            std::vector<float> data;
+            for (HalfEdge* he : g_hlEdges)
+            {
+                if (!he || !he->getOrigin() || !he->Target()) continue;
+                Eigen::Vector3d a = he->getOrigin()->getPosition();
+                Eigen::Vector3d b = he->Target()->getPosition();
+                data.insert(data.end(), { (float)a[0], (float)a[1], (float)a[2],
+                                          (float)b[0], (float)b[1], (float)b[2] });
+            }
+            drawOverlay(data, GL_LINES, 1.0f, 0.85f, 0.0f, 4.0f, 1.0f);
+        }
+
+        // Sommets mis en évidence (vert) : voisins
+        {
+            std::vector<float> data;
+            for (Vertex* v : g_hlVertices)
+            {
+                if (!v) continue;
+                Eigen::Vector3d p = v->getPosition();
+                data.insert(data.end(), { (float)p[0], (float)p[1], (float)p[2] });
+            }
+            drawOverlay(data, GL_POINTS, 0.0f, 1.0f, 0.2f, 1.0f, 10.0f);
+        }
+
+        // Sommets sélectionnés (rouge)
+        {
+            std::vector<float> data;
+            for (Vertex* v : g_toolbox->getSelectionV())
+            {
+                if (!v) continue;
+                Eigen::Vector3d p = v->getPosition();
+                data.insert(data.end(), { (float)p[0], (float)p[1], (float)p[2] });
+            }
+            drawOverlay(data, GL_POINTS, 1.0f, 0.0f, 0.0f, 1.0f, 12.0f);
+        }
+
+        glEnable(GL_DEPTH_TEST);
+
+        // --- Etat dans le titre de la fenêtre (mis à jour seulement s'il change) ---
+        {
+            std::string title = "3D Editor | Selection : "
+                              + std::to_string(g_toolbox->getSelectionV().size());
+            if (!g_status.empty()) title += " | " + g_status;
+            if (title != lastTitle)
+            {
+                glfwSetWindowTitle(window, title.c_str());
+                lastTitle = title;
+            }
+        }
+
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -176,7 +417,10 @@ void Scene::draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window) {
     // Libération des ressources
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
+    glDeleteVertexArrays(1, &selVAO);
+    glDeleteBuffers(1, &selVBO);
     glDeleteProgram(shaderProgram);
+    glDeleteProgram(selProgram);
 }
 
 void Scene::framebuffer_size_callback(GLFWwindow* window, int width, int height)
@@ -190,6 +434,34 @@ void Scene::framebuffer_size_callback(GLFWwindow* window, int width, int height)
     }
 }
 
+// Permet à l'éditeur de partager SA ToolBox avec la scène :
+// la sélection faite à la souris est alors visible côté Editor3D.
+void Scene::setToolBox(ToolBox* toolbox) {
+    g_toolbox = (toolbox != nullptr) ? toolbox : &g_defaultToolbox;
+}
+
+// Associe une touche à une action.
+// key : GLFW_KEY_xxx. requiredSelection : nombre de sommets sélectionnés requis (-1 = toujours actif).
+// Si la touche est déjà utilisée, l'ancienne action est remplacée.
+void Scene::addKeyBinding(int key, const std::string& label, std::function<void()> action, int requiredSelection) {
+    for (KeyBinding& b : g_bindings)
+    {
+        if (b.key == key) { b = { key, label, std::move(action), requiredSelection }; return; }
+    }
+    g_bindings.push_back({ key, label, std::move(action), requiredSelection });
+}
+
+// Texte affiché dans le titre de la fenêtre
+void Scene::setStatus(const std::string& message) {
+    g_status = message;
+}
+
+// Sommets (vert) et arêtes (jaune) à mettre en évidence. Listes vides = rien.
+void Scene::setHighlight(const std::vector<Vertex*>& points, const std::vector<HalfEdge*>& edges) {
+    g_hlVertices = points;
+    g_hlEdges    = edges;
+}
+
 void Scene::update() {
     // Update logic for the scene
 }
@@ -201,9 +473,29 @@ GLFWwindow* Scene::getwindow() {
 
 void Scene::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+    if (action != GLFW_PRESS) return;   // pas de répétition automatique
+
+    switch (key)
     {
-        glfwSetWindowShouldClose(window, true);
+        case GLFW_KEY_ESCAPE:    glfwSetWindowShouldClose(window, true); return;
+        case GLFW_KEY_BACKSPACE: clearSelection(); return;
+        case GLFW_KEY_F1:        printHelp();      return;
+        default: break;
+    }
+
+    for (const KeyBinding& b : g_bindings)
+    {
+        if (b.key != key) continue;
+
+        const int selCount = (int)g_toolbox->getSelectionV().size();
+        if (b.requiredSelection >= 0 && selCount != b.requiredSelection)
+        {
+            g_status = b.label + " : il faut " + std::to_string(b.requiredSelection)
+                     + " sommet(s) selectionne(s)";
+            return;
+        }
+        if (b.action) b.action();
+        return;
     }
 }
 
@@ -235,6 +527,30 @@ void Scene::mouse_callback(GLFWwindow* window, double xposIn, double yposIn) {
     }
 }
 
+// Clic droit : sélection d'un sommet. Maj + clic droit : ajoute / retire de la sélection.
+static void mouse_button_callback(GLFWwindow* win, int button, int action, int mods)
+{
+    if (button != GLFW_MOUSE_BUTTON_RIGHT || action != GLFW_PRESS) return;
+    // Une nouvelle sélection invalide l'ancien résultat affiché
+    clearHighlight();
+    g_status.clear();
+
+    double mx, my;
+    glfwGetCursorPos(win, &mx, &my);
+    Vertex* picked = pickVertex(win, mx, my);
+
+    bool shift = (mods & GLFW_MOD_SHIFT) != 0;
+
+    if (!picked)
+    {
+        if (!shift) g_toolbox->ResetSelection();   // clic dans le vide : on désélectionne
+        return;
+    }
+
+    if (shift) toggleSelect(picked);   // ajoute ou retire
+    else       selectOnly(picked);     // remplace la sélection
+}
+
 void Scene::scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
     Scene* sceneInstance = static_cast<Scene*>(glfwGetWindowUserPointer(window));
     if (!sceneInstance) return;
@@ -246,19 +562,16 @@ void Scene::scroll_callback(GLFWwindow* window, double xoffset, double yoffset) 
 void Scene::window(){
     //glfwInitHint(GLFW_WAYLAND_LIBDECOR, GLFW_WAYLAND_DISABLE_LIBDECOR);
     glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
-    
-    //std::cout << "Debug 1: Avant glfwInit" << std::endl;
+
     if (!glfwInit()) {
         std::cerr << "Failed to initialize GLFW\n";
         return;
     }
-    
-    //std::cout << "Debug 2: Avant window hints" << std::endl;
+
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    //std::cout << "Debug 3: Avant glfwCreateWindow" << std::endl;
     windowPtr = glfwCreateWindow(winWidth, winHeight, "3D Editor", nullptr, nullptr);
 
     if (!windowPtr) {
@@ -266,27 +579,18 @@ void Scene::window(){
         glfwTerminate();
         return;
     }
-    
-    //std::cout << "Debug 4.1: Avant set window user pointer" << std::endl;
+
     glfwSetWindowUserPointer(windowPtr, this);
-
-    //std::cout << "Debug 4.2: Avant set key callback" << std::endl;
     glfwSetKeyCallback(windowPtr, key_callback);
-
-    //std::cout << "Debug 4.3: Avant set cursor pos callback" << std::endl;
     glfwSetCursorPosCallback(windowPtr, mouse_callback);
-
+    glfwSetMouseButtonCallback(windowPtr, mouse_button_callback);
     glfwSetScrollCallback(windowPtr, scroll_callback);
-
-    //std::cout << "Debug 4.4: Avant set framebuffer size callback" << std::endl;
     glfwSetFramebufferSizeCallback(windowPtr, framebuffer_size_callback);
 
     //glfwSetInputMode(windowPtr, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    //std::cout << "Debug 4.5: Avant make context current" << std::endl;
     glfwMakeContextCurrent(windowPtr);
 
-    //std::cout << "Debug 5: Avant gladLoadGLLoader" << std::endl;
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cerr << "Failed to initialize GLAD\n";
         glfwDestroyWindow(windowPtr);

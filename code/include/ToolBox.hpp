@@ -28,7 +28,7 @@ class ToolBox{
         
         Eigen::Vector3d middle(Vertex* vertex1, Vertex* vertex2);
 
-        std::vector<HalfEdge*>& LinkVertex(Vertex* origin, Vertex* target);
+        std::vector<HalfEdge*> LinkVertex(Vertex* origin, Vertex* target);
         Face* generateFace(HalfEdge* he0,HalfEdge* he1, HalfEdge* he2);
 
     public:
@@ -55,6 +55,7 @@ class ToolBox{
         EditResult SplitEdge(Mesh* mesh, HalfEdge* target);
 
         
+
 
         
         

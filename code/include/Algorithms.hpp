@@ -4,6 +4,8 @@
 
 #include <HalfEdge.hpp>
 #include <Vertex.hpp>
+#include <set>
+#include <Eigen/Eigen/Dense>// raïan
 
 class Algorithms{
     public:
