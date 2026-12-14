@@ -10,6 +10,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <cstdlib>
+#include <functional>
+#include <string>
+#include <vector>
+
+class ToolBox;   
 
 class Scene {
     private:
@@ -58,6 +63,11 @@ public:
     void update();
     void draw(std::vector<HalfEdge*> halfEdges, GLFWwindow* window);
     GLFWwindow* getwindow();
+
+    void setToolBox(ToolBox* toolbox);  
+    void addKeyBinding(int key, const std::string& label,std::function<void()> action, int requiredSelection = -1);
+    void setStatus(const std::string& message);
+    void setHighlight(const std::vector<Vertex*>& points, const std::vector<HalfEdge*>& edges);
     
     // Permet au callback statique d'accéder à la caméra de l'instance
     camera& getCamera() { return cam; }

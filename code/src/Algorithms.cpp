@@ -1,8 +1,12 @@
-// ALgorithms.cpp
+// Algorithms.cpp
 
 #include "Algorithms.hpp"
 #include <iostream>
 #include <unordered_map>
+#include <unordered_set>
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 #define ALGO_ERR(msg) \
     std::cerr << "[Algorithms::" << __func__ << "] " << msg << std::endl
@@ -28,13 +32,28 @@ template<typename T> std::vector<T> Algorithms::vector_differance(std::vector<T>
 template <typename T> std::vector<T> Algorithms::vector_union(std::vector<T>& vec1,std::vector<T>& vec2){
     std::vector<T> result = vec1;
     for (auto element:vec2){
-        if(!IsIn(result,element){
+        if(!IsIn(result,element)){
             result.push_back(element);
         }
     }
+    return result;
 }
 
+// Instanciations explicites : les templates sont définis dans ce .cpp,
+// sans elles les autres fichiers auraient des "undefined reference".
+template bool Algorithms::IsIn<Vertex*>(std::vector<Vertex*>&, Vertex*);
+template bool Algorithms::IsIn<Face*>(std::vector<Face*>&, Face*);
+template bool Algorithms::IsIn<HalfEdge*>(std::vector<HalfEdge*>&, HalfEdge*);
 
+template std::vector<Vertex*>   Algorithms::vector_differance<Vertex*>(std::vector<Vertex*>&, std::vector<Vertex*>&);
+template std::vector<Face*>     Algorithms::vector_differance<Face*>(std::vector<Face*>&, std::vector<Face*>&);
+template std::vector<HalfEdge*> Algorithms::vector_differance<HalfEdge*>(std::vector<HalfEdge*>&, std::vector<HalfEdge*>&);
+
+template std::vector<Vertex*>   Algorithms::vector_union<Vertex*>(std::vector<Vertex*>&, std::vector<Vertex*>&);
+template std::vector<Face*>     Algorithms::vector_union<Face*>(std::vector<Face*>&, std::vector<Face*>&);
+template std::vector<HalfEdge*> Algorithms::vector_union<HalfEdge*>(std::vector<HalfEdge*>&, std::vector<HalfEdge*>&);
+
+// ---------------------------------------------------------------------------
 
 double Algorithms::distance(Vertex* a, Vertex* b){
     Eigen::Vector3d vector = a->getPosition() - b->getPosition();

@@ -1,10 +1,28 @@
-// ToolBox.cpp
-
 #include <ToolBox.hpp>
 #include <iostream>
+#include <algorithm>
 
 #define Tool_ERR(msg) \
     std::cerr << "[ToolBox::" << __func__ << "] " << msg << std::endl
+
+// ---------------------------------------------------------------------------
+// Petits utilitaires locaux au fichier
+// ---------------------------------------------------------------------------
+namespace {
+
+template <typename T>
+bool contains(const std::vector<T>& v, const T& x){
+    return std::find(v.begin(), v.end(), x) != v.end();
+}
+
+template <typename T>
+void eraseValue(std::vector<T>& v, const T& x){
+    v.erase(std::remove(v.begin(), v.end(), x), v.end());
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
 
 
 
@@ -93,13 +111,12 @@ std::vector<Face*>& ToolBox::getSelectionF(){
 
 
 void ToolBox::Selection(int amount){
-    // implement mouse selsection
-
-    if(currentSelectionHE.size()!= amount){
+    // La sélection à la souris est faite par Scene (clic droit).
+    if(static_cast<int>(currentSelectionHE.size()) != amount){
 
     }
-
 }
+
 
 Eigen::Vector3d ToolBox::middle(Vertex* origin,Vertex* target){
     return (origin->getPosition() + target->getPosition())/2;
@@ -122,13 +139,11 @@ HalfEdge* ToolBox::LinkVertexBorder(Vertex* origin, Vertex* target){
 std::vector<HalfEdge*> ToolBox::LinkVertex(Vertex* origin, Vertex* target){
 
     std::vector<Vertex*> Neighbors = algo.getNeighbors(origin);
-    std::vector<HalfEdge*> result = {};
-
-    if(std::find(Neighbors.begin(),Neighbors.end(),target)!=Neighbors.end()){
+    if(contains(Neighbors, target)){
         std::cout<<"Link already exist"<<std::endl;
         return result;
     }
-    
+
     HalfEdge* newHalfEdge = new HalfEdge;
     HalfEdge* newHalfEdgeTwin = new HalfEdge;
 
@@ -140,18 +155,24 @@ std::vector<HalfEdge*> ToolBox::LinkVertex(Vertex* origin, Vertex* target){
 
     result.push_back(newHalfEdge);
     result.push_back(newHalfEdgeTwin);
-    
+
     return result;
 }
 
+// Crée la face triangulaire (he0 -> he1 -> he2 -> he0).
+// Les half-edges doivent être donnés dans l'ordre du cycle.
 Face* ToolBox::generateFace(HalfEdge* he0,HalfEdge* he1, HalfEdge* he2){
     if(he0==nullptr||he1==nullptr||he2==nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Error: null HalfEdge");
         return nullptr;
     }
 
     Face* newFace = new Face;
     newFace->setHalfEdge(he0);
+
+    he0->setNext(he1);
+    he1->setNext(he2);
+    he2->setNext(he0);
 
     he0->setFace(newFace);
     he1->setFace(newFace);
@@ -186,9 +207,10 @@ void ToolBox::ResetSelection(){
 //Move Functions
 
 
+// Déplace un sommet de 'distance' et mémorise son ancienne position (pour l'annulation).
 EditResult ToolBox::Move(Eigen::Vector3d distance, Vertex* target){
     EditResult edit;
-    if(target==nullptr){
+    if(target == nullptr){
         Tool_ERR("Error: Missing Vertex");
         return edit;
     }
@@ -200,8 +222,7 @@ EditResult ToolBox::Move(Eigen::Vector3d distance, Vertex* target){
 
 EditResult ToolBox::Move(Eigen::Vector3d distance, HalfEdge* target){
     EditResult edit;
-    std::vector<Vertex*> VertexList = {};
-    if(target==nullptr||target->Twin()==nullptr){
+    if(target == nullptr){
         Tool_ERR("Error: Missing HalfEdge");
         return edit;
     }
@@ -212,6 +233,10 @@ EditResult ToolBox::Move(Eigen::Vector3d distance, HalfEdge* target){
 
 EditResult ToolBox::Move(Eigen::Vector3d distance, Face* target){
     EditResult edit;
+    if(target == nullptr){
+        Tool_ERR("Error: Missing Face");
+        return edit;
+    }
     std::vector<Vertex*> VertexList = target->getPoints();
     for(int i =0; i<VertexList.size(); i++){
         edit += Move(distance,VertexList[i]);
@@ -226,6 +251,10 @@ EditResult ToolBox::Move(Eigen::Vector3d distance, Face* target){
 
 
 void ToolBox::AddVertex(Mesh* mesh,Eigen::Vector3d position){
+    if(mesh == nullptr){
+        Tool_ERR("Error: Missing Mesh");
+        return;
+    }
     Vertex* newVertex = new Vertex;
     newVertex->setPosition(position);
     mesh->addVertex(newVertex);
@@ -286,6 +315,10 @@ EditResult ToolBox::Delete(Mesh* mesh,Face* face){
     return edit;
 }
 
+// Supprime un sommet (et toutes les faces qui le touchent).
+//  - target != nullptr : supprime ce sommet seulement
+//  - target == nullptr : supprime tous les sommets de la sélection
+// Les éléments supprimés sont retirés de la sélection.
 EditResult ToolBox::Delete(Mesh* mesh,Vertex* target){
     EditResult edit;
     if(target == nullptr){

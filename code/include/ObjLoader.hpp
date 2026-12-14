@@ -16,7 +16,7 @@
 
 class ObjLoader {
     private:
-        bool Error = false;
+        bool Error;
         std::vector<Eigen::Vector3d> tabPoint;
         std::vector<std::vector<int>> tabFace;
     public:

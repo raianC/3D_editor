@@ -1,6 +1,7 @@
 //Editor3D.hpp
 
 #pragma once
+#include <vector>
 #include <Face.hpp>
 #include <Vertex.hpp>
 #include <HalfEdge.hpp>
@@ -35,4 +36,3 @@ class Editor3D {
         void Run();
         void Quit();
 };
-
