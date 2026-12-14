@@ -1,0 +1,35 @@
+@startuml
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+struct EditResult {
+    + removedV : vector<Vertex*>
+    + addedV : vector<Vertex*>
+    + removedHE : vector<HalfEdge*>
+    + addedHE : vector<HalfEdge*>
+    + removedF : vector<Face*>
+    + addedF : vector<Face*>
+    --
+    + modifiedHE : vector<ModifiedHE>
+    + modifiedV : vector<ModifiedV>
+    --
+    + operator+(other : EditResult) : EditResult
+    + operator+=(other : EditResult) : void
+}
+
+struct ModifiedHE {
+    + OldHE : HalfEdge*
+    + CurrentHE : HalfEdge*
+}
+
+struct ModifiedV {
+    + OldV : Vertex*
+    + CurrentV : Vertex*
+    + OldPosition : Vector3d
+}
+
+EditResult "1" *-- "0..*" ModifiedHE : modifiedHE
+EditResult "1" *-- "0..*" ModifiedV : modifiedV
+
+@enduml

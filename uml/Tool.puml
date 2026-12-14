@@ -1,0 +1,72 @@
+@startuml
+title ToolBox - Edition du maillage
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+struct ModifiedHE {
+    + OldHE : HalfEdge*
+    + CurrentHE : HalfEdge*
+}
+
+struct ModifiedV {
+    + OldV : Vertex*
+    + CurrentV : Vertex*
+    + OldPosition : Eigen::Vector3d
+}
+
+struct EditResult {
+    + removedV : std::vector<Vertex*>
+    + addedV : std::vector<Vertex*>
+    + removedHE : std::vector<HalfEdge*>
+    + addedHE : std::vector<HalfEdge*>
+    + removedF : std::vector<Face*>
+    + addedF : std::vector<Face*>
+    --
+    + modifiedHE : std::vector<ModifiedHE>
+    + modifiedV : std::vector<ModifiedV>
+    --
+    + operator+(other : EditResult) : EditResult
+    + operator+=(other : EditResult) : void
+}
+
+class ToolBox {
+    - algo : Algorithms
+    - currentSelectionV : std::vector<Vertex*>
+    - currentSelectionHE : std::vector<HalfEdge*>
+    - currentSelectionF : std::vector<Face*>
+    - Block : bool
+    --
+    - AddVertex(mesh : Mesh*, position : Eigen::Vector3d) : void
+    - middle(vertex1 : Vertex*, vertex2 : Vertex*) : Eigen::Vector3d
+    - LinkVertexBorder(origin, target) : HalfEdge*
+    - LinkVertex(origin, target) : std::vector<HalfEdge*>
+    - generateFace(he0, he1, he2) : Face*
+    --
+    + Selection(amount : int) : void
+    + ResetSelection() : void
+    + getSelectionV() : std::vector<Vertex*>&
+    + getSelectionHE() : std::vector<HalfEdge*>&
+    + getSelectionF() : std::vector<Face*>&
+    + Move(distance, target : Vertex*) : EditResult
+    + Move(distance, target : HalfEdge*) : EditResult
+    + Move(distance, target : Face*) : EditResult
+    + Delete(mesh : Mesh*, target : Face*) : EditResult
+    + Delete(mesh : Mesh*, target : Vertex*) : EditResult
+    + Delete(mesh : Mesh*, target : HalfEdge*) : EditResult
+    + SplitEdge(mesh : Mesh*, target : HalfEdge*) : EditResult
+    + SplitEdgeBorder(mesh : Mesh*, target : HalfEdge*) : EditResult
+}
+
+EditResult *-- "*" ModifiedHE
+EditResult *-- "*" ModifiedV
+
+ToolBox *-- Algorithms
+ToolBox ..> Mesh
+ToolBox ..> EditResult : produit
+ToolBox ..> Vertex : sélectionne
+ToolBox ..> HalfEdge : sélectionne
+ToolBox ..> Face : sélectionne
+
+@enduml

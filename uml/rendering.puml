@@ -1,0 +1,52 @@
+@startuml
+title Rendering
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+class camera {
+    - position : glm::vec3
+    - front : glm::vec3
+    - up : glm::vec3
+    - yaw : float
+    - pitch : float
+    - speed : float
+    - sensitivity : float
+    --
+    + camera(startPosition, startUp, startYaw, startPitch)
+    + processKeyboardInput(window, deltaTime) : void
+    + processMouseMovement(xoffset, yoffset) : void
+    + getViewMatrix() : glm::mat4
+    + getPosition() : glm::vec3
+    + processMouseScroll(yoffset) : void
+}
+
+class Scene {
+    - vertexShaderSource : const char*
+    - fragmentShaderSource : const char*
+    - windowPtr : GLFWwindow*
+    - cam : camera
+    - lastX : float
+    - lastY : float
+    - firstMouse : bool
+    - winWidth : int
+    - winHeight : int
+    --
+    + Scene()
+    + window() : void
+    + update() : void
+    + draw(halfEdges, window) : void
+    + getwindow() : GLFWwindow*
+    + setToolBox(toolbox : ToolBox*) : void
+    + addKeyBinding(key, label, action, requiredSelection) : void
+    + setStatus(message) : void
+    + setHighlight(points, edges) : void
+    + getCamera() : camera&
+}
+
+Scene *-- camera
+Scene ..> ToolBox : utilise
+Scene ..> HalfEdge : affiche
+
+@enduml

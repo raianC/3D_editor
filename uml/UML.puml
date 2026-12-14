@@ -1,0 +1,302 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+ 
+' ===================== Modèle 3D (half-edge) =====================
+package "3D_model" {
+ 
+    class Vertex {
+        - position : Eigen::Vector3d
+        - halfedge : HalfEdge*
+        + getPosition() : Eigen::Vector3d
+        + getHalfEdge() : HalfEdge*
+        + setPosition(newPosition : Eigen::Vector3d) : void
+        + setHalfEdge(he : HalfEdge*) : void
+        + operator==(other : Vertex*) : bool
+        + operator=(other : Vertex*) : void
+    }
+ 
+    class HalfEdge {
+        - target : Vertex*
+        - next : HalfEdge*
+        - twin : HalfEdge*
+        - face : Face*
+        - Edge : bool = false
+        + Target() : Vertex*
+        + Next() : HalfEdge*
+        + Twin() : HalfEdge*
+        + getFace() : Face*
+        + getOrigin() : Vertex*
+        + isEdge() : bool
+        + setTarget(vtx : Vertex*) : void
+        + setNext(he : HalfEdge*) : void
+        + setTwin(he : HalfEdge*) : void
+        + setFace(newface : Face*) : void
+        + operator=(other : HalfEdge*) : void
+    }
+ 
+    class Face {
+        - halfedge : HalfEdge*
+        + getHalfEdge() : HalfEdge*
+        + setHalfEdge(he : HalfEdge*) : void
+        + getPoints() : std::vector<Vertex*>
+        + getNormal() : Eigen::Vector3d
+        + operator=(other : Face*) : void
+    }
+ 
+    class Mesh {
+        - tabVertex : std::vector<Vertex*>
+        - tabFace : std::vector<Face*>
+        - tabHE : std::vector<HalfEdge*>
+        - gravcenter : Eigen::Vector3d
+        + Mesh(V : std::vector<Eigen::Vector3d>, F : std::vector<std::vector<int>>)
+        + ~Mesh()
+        + addVertex(newvertex : Vertex*) : void
+        + addFace(newface : Face*) : void
+        + addHalfEdge(new_he : HalfEdge*) : void
+        + DeleteVertex(target : Vertex*) : void
+        + DeleteHE(target : HalfEdge*) : void
+        + DeleteFace(target : Face*) : void
+        + getVertices() : const std::vector<Vertex*>&
+        + getFaces() : const std::vector<Face*>&
+        + getHalfEdges() : const std::vector<HalfEdge*>&
+        + getGravityCenter() : Eigen::Vector3d
+    }
+}
+ 
+' ===================== Algorithmes =====================
+class Algorithms {
+    + vector_differance<T>(vec1 : std::vector<T>&, vec2 : std::vector<T>&) : std::vector<T>
+    + vector_union<T>(vec1 : std::vector<T>&, vec2 : std::vector<T>&) : std::vector<T>
+    + IsIn<T>(vec : std::vector<T>&, value : T) : bool
+    + getLinks(origin : Vertex*) : std::vector<HalfEdge*>
+    + getNeighbors(origin : Vertex*) : std::vector<Vertex*>
+    + getLinkedFaces(origin : Vertex*) : std::vector<Face*>
+    + getnNeighbors(origin : Vertex*, n : int) : std::vector<Vertex*>
+    + update(current : Point&, vertexSet : std::set<Point>&, bestKnownPoint : std::unordered_map<Vertex*, Point>&) : void
+    + Dijkstra(origin : Vertex*, target : Vertex*) : std::vector<HalfEdge*>
+    + distance(a : Vertex*, b : Vertex*) : double
+    + FillGap(borderHEList : std::vector<HalfEdge*>) : std::unordered_map<HalfEdge*, Face*>
+    + FillGap(borderPointList : std::vector<Vertex*>) : std::unordered_map<HalfEdge*, Face*>
+}
+ 
+class "Algorithms::Point" as Point <<struct>> {
+    + vertex : Vertex*
+    + prev : HalfEdge*
+    + dist : double
+    + operator<(other : const Point&) : bool
+}
+ 
+' ===================== ToolBox =====================
+struct ModifiedHE {
+    + OldHE : HalfEdge*
+    + CurrentHE : HalfEdge*
+}
+ 
+struct ModifiedV {
+    + OldV : Vertex*
+    + CurrentV : Vertex*
+    + OldPosition : Eigen::Vector3d
+}
+ 
+struct EditResult {
+    + removedV : std::vector<Vertex*>
+    + addedV : std::vector<Vertex*>
+    + removedHE : std::vector<HalfEdge*>
+    + addedHE : std::vector<HalfEdge*>
+    + removedF : std::vector<Face*>
+    + addedF : std::vector<Face*>
+    + modifiedHE : std::vector<ModifiedHE>
+    + modifiedV : std::vector<ModifiedV>
+    + operator+(other : const EditResult&) : EditResult
+    + operator+=(other : const EditResult&) : void
+}
+ 
+class ToolBox {
+    - algo : Algorithms
+    - currentSelectionV : std::vector<Vertex*>
+    - currentSelectionHE : std::vector<HalfEdge*>
+    - currentSelectionF : std::vector<Face*>
+    - Block : bool = false
+    - AddVertex(mesh : Mesh*, position : Eigen::Vector3d) : void
+    - middle(vertex1 : Vertex*, vertex2 : Vertex*) : Eigen::Vector3d
+    - LinkVertexBorder(origin : Vertex*, target : Vertex*) : HalfEdge*
+    - LinkVertex(origin : Vertex*, target : Vertex*) : std::vector<HalfEdge*>
+    - generateFace(he0 : HalfEdge*, he1 : HalfEdge*, he2 : HalfEdge*) : Face*
+    + getStatus() : bool
+    + Selection(amount : int) : void
+    + ResetSelection() : void
+    + getSelectionV() : std::vector<Vertex*>&
+    + getSelectionHE() : std::vector<HalfEdge*>&
+    + getSelectionF() : std::vector<Face*>&
+    + Move(distance : Eigen::Vector3d, target : Vertex*) : EditResult
+    + Move(distance : Eigen::Vector3d, target : HalfEdge*) : EditResult
+    + Move(distance : Eigen::Vector3d, target : Face*) : EditResult
+    + Delete(mesh : Mesh*, target : Face*) : EditResult
+    + Delete(mesh : Mesh*, target : Vertex*) : EditResult
+    + Delete(mesh : Mesh*, target : HalfEdge*) : EditResult
+    + SplitEdge(mesh : Mesh*, target : HalfEdge*) : EditResult
+    + SplitEdgeBorder(mesh : Mesh*, target : HalfEdge*) : EditResult
+}
+ 
+' ===================== Rendu =====================
+class camera {
+    - position : glm::vec3
+    - front : glm::vec3
+    - up : glm::vec3
+    - yaw : float
+    - pitch : float
+    - speed : float
+    - sensitivity : float
+    + camera(startPosition : glm::vec3, startUp : glm::vec3, startYaw : float, startPitch : float)
+    + processKeyboardInput(window : GLFWwindow*, deltaTime : float) : void
+    + processMouseMovement(xoffset : float, yoffset : float) : void
+    + getViewMatrix() : glm::mat4
+    + getPosition() : glm::vec3
+    + processMouseScroll(yoffset : float) : void
+}
+ 
+class Scene {
+    - vertexShaderSource : const char*
+    - fragmentShaderSource : const char*
+    - windowPtr : GLFWwindow*
+    - cam : camera
+    - lastX : float = 400.0
+    - lastY : float = 300.0
+    - firstMouse : bool = true
+    - winWidth : int = 800
+    - winHeight : int = 600
+    - {static} framebuffer_size_callback(window : GLFWwindow*, width : int, height : int) : void
+    - {static} key_callback(window : GLFWwindow*, key : int, scancode : int, action : int, mods : int) : void
+    - {static} mouse_callback(window : GLFWwindow*, xposIn : double, yposIn : double) : void
+    - {static} scroll_callback(window : GLFWwindow*, xoffset : double, yoffset : double) : void
+    + Scene()
+    + window() : void
+    + update() : void
+    + draw(halfEdges : std::vector<HalfEdge*>, window : GLFWwindow*) : void
+    + getwindow() : GLFWwindow*
+    + setToolBox(toolbox : ToolBox*) : void
+    + addKeyBinding(key : int, label : const std::string&, action : std::function<void()>, requiredSelection : int = -1) : void
+    + setStatus(message : const std::string&) : void
+    + setHighlight(points : const std::vector<Vertex*>&, edges : const std::vector<HalfEdge*>&) : void
+    + getCamera() : camera&
+}
+ 
+' ===================== Loaders =====================
+class PLYLoader {
+    - Error : bool
+    - tabPoint : std::vector<Eigen::Vector3d>
+    - tabFace : std::vector<std::vector<int>>
+    - format : std::string
+    - vertexProps : std::vector<Property>
+    - faceProps : std::vector<Property>
+    - vertexPropertyCount : int = 0
+    - facePropertyCount : int = 0
+    - nbVertices : int = 0
+    - nbFaces : int = 0
+    + PLYLoader()
+    + LoadFile(filePath : std::string) : void
+    + GetPoints() : const std::vector<Eigen::Vector3d>&
+    + GetFaces() : const std::vector<std::vector<int>>&
+    + TypeSize(type : const std::string&) : int
+    + HeaderReader(File3D : std::ifstream&) : void
+    + AsciiLoader(File3D : std::ifstream&) : void
+    + BinaryLoader(File3D : std::ifstream&) : void
+    + ReadScalar(f : std::ifstream&, type : const std::string&) : double
+}
+ 
+class "PLYLoader::Property" as Property <<struct>> {
+    + name : std::string
+    + type : std::string
+    + size : int
+    + isList : bool = false
+    + countType : std::string
+}
+ 
+class ObjLoader {
+    - Error : bool
+    - tabPoint : std::vector<Eigen::Vector3d>
+    - tabFace : std::vector<std::vector<int>>
+    + ObjLoader()
+    + LoadFile(filePath : std::string) : void
+    + GetPoints() : const std::vector<Eigen::Vector3d>&
+    + GetFaces() : const std::vector<std::vector<int>>&
+}
+ 
+' ===================== Editor =====================
+class Editor3D {
+    - Tool : ToolBox
+    - algo : Algorithms
+    - scene : Scene
+    - plyLoader : PLYLoader
+    - objLoader : ObjLoader
+    - TrashcanV : std::vector<std::vector<Vertex*>>
+    - TrashcanHE : std::vector<std::vector<HalfEdge*>>
+    - TrashcanF : std::vector<std::vector<Face*>>
+    + Editor3D()
+    + ~Editor3D()
+    + GetNeighbors(v : Vertex*) : std::vector<Vertex*>
+    + GetLinks(v : Vertex*) : std::vector<HalfEdge*>
+    + ShortestPath(from : Vertex*, to : Vertex*) : std::vector<HalfEdge*>
+    + SetupKeyBind() : void
+    + ShortestPathBetweenSelection() : std::vector<HalfEdge*>
+    + LinksOfSelection() : std::vector<HalfEdge*>
+    + NeighborsOfSelection() : std::vector<Vertex*>
+    + ClearTrash() : void
+    + Restore() : void
+    + Run(halfEdges : std::vector<HalfEdge*>) : bool
+}
+ 
+' ===================== Relations =====================
+' Structure half-edge
+Vertex "1" --> "0..1" HalfEdge : halfedge
+HalfEdge "1" --> "1" Vertex : target
+HalfEdge "1" --> "1" HalfEdge : next
+HalfEdge "1" --> "0..1" HalfEdge : twin
+HalfEdge "1" --> "0..1" Face : face
+Face "1" --> "1" HalfEdge : halfedge
+ 
+' Mesh possède ses éléments
+Mesh "1" o-- "*" Vertex
+Mesh "1" o-- "*" Face
+Mesh "1" o-- "*" HalfEdge
+ 
+' Algorithms
+Algorithms +-- Point
+Point --> Vertex
+Point --> HalfEdge
+Algorithms ..> Vertex
+Algorithms ..> HalfEdge
+Algorithms ..> Face
+ 
+' ToolBox
+EditResult "1" *-- "*" ModifiedHE
+EditResult "1" *-- "*" ModifiedV
+ToolBox *-- Algorithms
+ToolBox ..> Mesh
+ToolBox ..> EditResult : <<produit>>
+ToolBox o-- "*" Vertex : selection
+ToolBox o-- "*" HalfEdge : selection
+ToolBox o-- "*" Face : selection
+ 
+' Scene
+Scene *-- camera
+Scene ..> ToolBox : setToolBox
+Scene ..> HalfEdge : draw
+ 
+' Loaders
+PLYLoader +-- Property
+ 
+' Editor3D
+Editor3D *-- ToolBox
+Editor3D *-- Algorithms
+Editor3D *-- Scene
+Editor3D *-- PLYLoader
+Editor3D *-- ObjLoader
+Editor3D o-- "*" Vertex : trash
+Editor3D o-- "*" HalfEdge : trash
+Editor3D o-- "*" Face : trash
+ 
+@enduml
+ 
