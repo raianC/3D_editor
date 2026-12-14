@@ -11,103 +11,6 @@
 #define ALGO_ERR(msg) \
     std::cerr << "[Algorithms::" << __func__ << "] " << msg << std::endl
 
-// ---------------------------------------------------------------------------
-// Petits utilitaires géométriques (locaux au fichier)
-// ---------------------------------------------------------------------------
-
-static Eigen::Vector3d cross3(const Eigen::Vector3d& a, const Eigen::Vector3d& b){
-    return Eigen::Vector3d(a[1]*b[2] - a[2]*b[1],
-                           a[2]*b[0] - a[0]*b[2],
-                           a[0]*b[1] - a[1]*b[0]);
-}
-
-static double clamp01(double x){
-    return x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x);
-}
-
-// Distance minimale entre les segments [p1,q1] et [p2,q2]
-static double segSegDist(const Eigen::Vector3d& p1, const Eigen::Vector3d& q1,
-                         const Eigen::Vector3d& p2, const Eigen::Vector3d& q2){
-    const double EPS = 1e-12;
-    Eigen::Vector3d d1 = q1 - p1;
-    Eigen::Vector3d d2 = q2 - p2;
-    Eigen::Vector3d r  = p1 - p2;
-    double a = d1.dot(d1);
-    double e = d2.dot(d2);
-    double f = d2.dot(r);
-    double s = 0.0, t = 0.0;
-
-    if(a <= EPS && e <= EPS){
-        return r.norm();
-    }
-    if(a <= EPS){
-        t = clamp01(f / e);
-    }
-    else{
-        double c = d1.dot(r);
-        if(e <= EPS){
-            s = clamp01(-c / a);
-        }
-        else{
-            double b = d1.dot(d2);
-            double denom = a*e - b*b;
-            s = (denom > EPS) ? clamp01((b*f - c*e) / denom) : 0.0;
-            t = (b*s + f) / e;
-            if(t < 0.0){
-                t = 0.0;
-                s = clamp01(-c / a);
-            }
-            else if(t > 1.0){
-                t = 1.0;
-                s = clamp01((b - c) / a);
-            }
-        }
-    }
-    return ((p1 + d1*s) - (p2 + d2*t)).norm();
-}
-
-// Le segment [p0,p1] traverse-t-il le triangle (a,b,c) ? (Möller–Trumbore)
-// Cas coplanaire : on teste le croisement avec les trois arêtes.
-static bool segmentHitsTriangle(const Eigen::Vector3d& p0, const Eigen::Vector3d& p1,
-                                const Eigen::Vector3d& a,  const Eigen::Vector3d& b,
-                                const Eigen::Vector3d& c){
-    const double EPS = 1e-9;
-    Eigen::Vector3d dir  = p1 - p0;
-    Eigen::Vector3d e1   = b - a;
-    Eigen::Vector3d e2   = c - a;
-    Eigen::Vector3d pvec = cross3(dir, e2);
-    double det = e1.dot(pvec);
-
-    if(std::abs(det) < EPS){
-        // Segment parallèle au plan du triangle
-        Eigen::Vector3d n = cross3(e1, e2);
-        double nLen = n.norm();
-        if(nLen < EPS) return false;                              // triangle dégénéré
-        if(std::abs(n.dot(p0 - a)) / nLen > 1e-6) return false;   // pas dans le même plan
-
-        const double TOL = 1e-6;
-        return segSegDist(p0, p1, a, b) < TOL
-            || segSegDist(p0, p1, b, c) < TOL
-            || segSegDist(p0, p1, c, a) < TOL;
-    }
-
-    double inv = 1.0 / det;
-    Eigen::Vector3d tvec = p0 - a;
-    double u = tvec.dot(pvec) * inv;
-    if(u < 0.0 || u > 1.0) return false;
-
-    Eigen::Vector3d qvec = cross3(tvec, e1);
-    double v = dir.dot(qvec) * inv;
-    if(v < 0.0 || u + v > 1.0) return false;
-
-    double t = e2.dot(qvec) * inv;
-    return t > 1e-6 && t < 1.0 - 1e-6;   // strictement entre les deux extrémités
-}
-
-// ---------------------------------------------------------------------------
-// Utilitaires sur les vecteurs
-// ---------------------------------------------------------------------------
-
 template <typename T> bool Algorithms::IsIn(std::vector<T>& vec,T value){
     if(std::find(vec.begin(),vec.end(),value)==vec.end()){
         return false;
@@ -158,11 +61,11 @@ double Algorithms::distance(Vertex* a, Vertex* b){
 }
 
 
-// Renvoie les half-edges SORTANT de origin (leur Target() est un voisin).
-// Cas bord : on tourne d'abord dans un sens jusqu'au bord, puis dans l'autre.
+
+
 std::vector<HalfEdge*> Algorithms::getLinks(Vertex* origin){
-    std::vector<HalfEdge*> result = {};
     bool border = false;
+    std::vector<HalfEdge*> result = {};
     if(origin==nullptr||origin->getHalfEdge()==nullptr){
         return result;
     }
@@ -245,7 +148,6 @@ std::vector<Face*> Algorithms::getLinkedFaces(Vertex* origin){
 }
 
 
-// Tous les sommets à au plus n arêtes de origin (origin exclu), anneau par anneau.
 std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
     std::vector<Vertex*> visitedVertex = {};
     std::vector<Vertex*> VertexList = {origin};
@@ -291,7 +193,13 @@ void Algorithms::update(Vertex* vertex, std::vector<Vertex*>& Vert_List,std::uno
             Vert_List.push_back(he->Target()); 
         }
     }
+
 }
+
+
+
+
+
 
 
 // Dijkstra algorithm that finds the shortest path based on distance
@@ -328,4 +236,14 @@ std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
     return result;
 
 
+}
+
+
+
+std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<HalfEdge*> borderList){
+    
+}
+
+std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<Vertex*> borderPointList){
+    
 }

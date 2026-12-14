@@ -7,12 +7,36 @@
 #include <Algorithms.hpp>
 
 
+
+struct ModifiedHE{
+    HalfEdge* OldHE;
+    HalfEdge* CurrentHE;
+};
+
+struct ModifiedV{
+    Vertex* OldV;
+    Vertex* CurrentV;
+    Eigen::Vector3d OldPosition;
+
+};
+
 struct EditResult {
+    
     std::vector<Vertex*>   removedV,  addedV;
     std::vector<HalfEdge*> removedHE, addedHE;
     std::vector<Face*>     removedF,  addedF;
-    std::unordered_map<Vertex*,Eigen::Vector3d> OldPosition;
+    
+    std::vector<ModifiedHE> modifiedHE;
+    std::vector<ModifiedV> modifiedV;
+
+    
+    
+    EditResult operator+(const EditResult& other) const;
+    void operator+=(const EditResult& other);
 };
+
+
+
 
 
 class ToolBox{
@@ -28,7 +52,9 @@ class ToolBox{
         
         Eigen::Vector3d middle(Vertex* vertex1, Vertex* vertex2);
 
+        HalfEdge* LinkVertexBorder(Vertex* origin, Vertex* target);
         std::vector<HalfEdge*> LinkVertex(Vertex* origin, Vertex* target);
+
         Face* generateFace(HalfEdge* he0,HalfEdge* he1, HalfEdge* he2);
 
     public:
@@ -49,14 +75,15 @@ class ToolBox{
         EditResult Move(Eigen::Vector3d distance, Face* target);
         
         //
-        EditResult Delete(Mesh* mesh, Vertex* target);
         EditResult Delete(Mesh* mesh, Face* target);
+        EditResult Delete(Mesh* mesh, Vertex* target);
+        EditResult Delete(Mesh* mesh, HalfEdge* target);
 
         EditResult SplitEdge(Mesh* mesh, HalfEdge* target);
-
+        EditResult SplitEdgeBorder(Mesh* mesh, HalfEdge* target);
         
-
 
         
         
 };
+

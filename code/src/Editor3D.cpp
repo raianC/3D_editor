@@ -12,7 +12,7 @@ Editor3D::Editor3D() : Tool(), algo(), scene(), plyLoader(), objLoader() {
 }
 
 Editor3D::~Editor3D(){
-    
+    ClearTrash();
 }
 
 void Editor3D::SetupKeyBind(){
@@ -136,3 +136,33 @@ bool Editor3D::Run(std::vector<HalfEdge*> halfEdges){
     scene.draw(halfEdges, scene.getwindow());
     return true;
 }
+void Editor3D::ClearTrash(){
+    for(std::vector<Face*> list : TrashcanF){
+        for(Face* face: list){
+            delete face;
+        }
+    }
+    for(std::vector<HalfEdge*> list : TrashcanHE){
+        for(HalfEdge* he: list){
+            delete he;
+        }
+    }
+    for(std::vector<Vertex*> list : TrashcanV){
+        for(Vertex* vertex: list){
+            delete vertex;
+        }
+    }
+    TrashcanF.clear();
+    TrashcanHE.clear();
+    TrashcanV.clear();
+}
+
+void Editor3D::Run(){
+
+}
+
+void Editor3D::Quit(){
+
+}
+
+

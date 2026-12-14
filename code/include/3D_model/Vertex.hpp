@@ -21,4 +21,5 @@ class Vertex {
         void setHalfEdge(HalfEdge* he);
 
         bool operator==(Vertex* other);
+        void operator=(Vertex* other);
 };

@@ -25,6 +25,7 @@ class Algorithms{
         double distance(Vertex* a,Vertex* b);
 
 
-        std::unordered_map<HalfEdge*,Face*> FillGap(std::vector<HalfEdge*> borderList);
+        std::unordered_map<HalfEdge*,Face*> FillGap(std::vector<HalfEdge*> borderHEList);
+        std::unordered_map<HalfEdge*,Face*> FillGap(std::vector<Vertex*> borderPointList);
         
 };

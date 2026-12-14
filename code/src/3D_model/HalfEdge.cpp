@@ -24,6 +24,10 @@ Vertex* HalfEdge::getOrigin(){
     return this->next->next->Target();
 }
 
+bool HalfEdge::isEdge(){
+    return Edge;
+}
+
 void HalfEdge::setTarget(Vertex* vtx){
     target = vtx;
 }
@@ -38,4 +42,12 @@ void HalfEdge::setTwin(HalfEdge* he){
 
 void HalfEdge::setFace(Face* newface){
     face = newface;
+}
+
+void HalfEdge::operator=(HalfEdge* other){
+    this->face = other->getFace();
+    this->target = other->Target();
+    this->next = other->Next();
+    this->twin = other->Twin();
+    this->Edge = other->isEdge();
 }
