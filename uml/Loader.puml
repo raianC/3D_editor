@@ -1,0 +1,52 @@
+@startuml
+title Loaders - Import des modèles 3D
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+class PLYLoader {
+    - Error : bool
+    - tabPoint : std::vector<Eigen::Vector3d>
+    - tabFace : std::vector<std::vector<int>>
+    - format : std::string
+    - vertexProps : std::vector<Property>
+    - faceProps : std::vector<Property>
+    - vertexPropertyCount : int
+    - facePropertyCount : int
+    - nbVertices : int
+    - nbFaces : int
+    --
+    + PLYLoader()
+    + LoadFile(filePath : std::string) : void
+    + GetPoints() : const std::vector<Eigen::Vector3d>&
+    + GetFaces() : const std::vector<std::vector<int>>&
+    + TypeSize(type : std::string) : int
+    + HeaderReader(File3D) : void
+    + AsciiLoader(File3D) : void
+    + BinaryLoader(File3D) : void
+    + ReadScalar(f, type) : double
+}
+
+class Property <<struct>> {
+    + name : std::string
+    + type : std::string
+    + size : int
+    + isList : bool
+    + countType : std::string
+}
+
+class ObjLoader {
+    - Error : bool
+    - tabPoint : std::vector<Eigen::Vector3d>
+    - tabFace : std::vector<std::vector<int>>
+    --
+    + ObjLoader()
+    + LoadFile(filePath : std::string) : void
+    + GetPoints() : const std::vector<Eigen::Vector3d>&
+    + GetFaces() : const std::vector<std::vector<int>>&
+}
+
+PLYLoader +-- Property
+
+@enduml

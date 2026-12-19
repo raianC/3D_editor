@@ -1,0 +1,86 @@
+@startuml
+title Modèle 3D - Structure Half-Edge
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "3D_model" {
+
+    class Vertex {
+        - position : Eigen::Vector3d
+        - halfedge : HalfEdge*
+        --
+        + getPosition() : Eigen::Vector3d
+        + getHalfEdge() : HalfEdge*
+        + setPosition(newPosition : Eigen::Vector3d) : void
+        + setHalfEdge(he : HalfEdge*) : void
+        + operator==(other : Vertex*) : bool
+        + operator=(other : Vertex*) : void
+    }
+
+    class HalfEdge {
+        - target : Vertex*
+        - next : HalfEdge*
+        - twin : HalfEdge*
+        - face : Face*
+        - Edge : bool = false
+        --
+        + Target() : Vertex*
+        + Next() : HalfEdge*
+        + Twin() : HalfEdge*
+        + getFace() : Face*
+        + getOrigin() : Vertex*
+        + isEdge() : bool
+        + setTarget(vtx : Vertex*) : void
+        + setNext(he : HalfEdge*) : void
+        + setTwin(he : HalfEdge*) : void
+        + setFace(newface : Face*) : void
+        + operator=(other : HalfEdge*) : void
+    }
+
+    class Face {
+        - halfedge : HalfEdge*
+        --
+        + getHalfEdge() : HalfEdge*
+        + setHalfEdge(he : HalfEdge*) : void
+        + getPoints() : std::vector<Vertex*>
+        + getNormal() : Eigen::Vector3d
+        + operator=(other : Face*) : void
+    }
+
+    class Mesh {
+        - tabVertex : std::vector<Vertex*>
+        - tabFace : std::vector<Face*>
+        - tabHE : std::vector<HalfEdge*>
+        - gravcenter : Eigen::Vector3d
+        --
+        + Mesh(V, F)
+        + ~Mesh()
+        + addVertex(newvertex : Vertex*) : void
+        + addFace(newface : Face*) : void
+        + addHalfEdge(new_he : HalfEdge*) : void
+        + DeleteVertex(target : Vertex*) : void
+        + DeleteHE(target : HalfEdge*) : void
+        + DeleteFace(target : Face*) : void
+        + getVertices() : const std::vector<Vertex*>&
+        + getFaces() : const std::vector<Face*>&
+        + getHalfEdges() : const std::vector<HalfEdge*>&
+        + getGravityCenter() : Eigen::Vector3d
+    }
+}
+
+' Relations Half-Edge
+Vertex "1" --> "0..1" HalfEdge : halfedge
+HalfEdge "1" --> "1" Vertex : target
+HalfEdge "1" --> "1" HalfEdge : next
+HalfEdge "1" --> "0..1" HalfEdge : twin
+HalfEdge "1" --> "0..1" Face : face
+Face "1" --> "1" HalfEdge : halfedge
+
+' Le Mesh regroupe les éléments
+Mesh "1" o-- "*" Vertex
+Mesh "1" o-- "*" HalfEdge
+Mesh "1" o-- "*" Face
+
+@enduml

@@ -1,0 +1,40 @@
+@startuml
+title Algorithms
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+class Algorithms {
+    + vector_differance<T>(vec1, vec2) : std::vector<T>
+    + vector_union<T>(vec1, vec2) : std::vector<T>
+    + IsIn<T>(vec, value) : bool
+    --
+    + getLinks(origin : Vertex*) : std::vector<HalfEdge*>
+    + getNeighbors(origin : Vertex*) : std::vector<Vertex*>
+    + getLinkedFaces(origin : Vertex*) : std::vector<Face*>
+    + getnNeighbors(origin : Vertex*, n : int) : std::vector<Vertex*>
+    --
+    + update(current, vertexSet, bestKnownPoint) : void
+    + Dijkstra(origin : Vertex*, target : Vertex*) : std::vector<HalfEdge*>
+    + distance(a : Vertex*, b : Vertex*) : double
+    + FillGap(borderHEList) : std::unordered_map<HalfEdge*, Face*>
+    + FillGap(borderPointList) : std::unordered_map<HalfEdge*, Face*>
+}
+
+class Point <<struct>> {
+    + vertex : Vertex*
+    + prev : HalfEdge*
+    + dist : double
+    + operator<(other : const Point&) : bool
+}
+
+Algorithms +-- Point
+Point --> Vertex
+Point --> HalfEdge
+
+Algorithms ..> Vertex
+Algorithms ..> HalfEdge
+Algorithms ..> Face
+
+@enduml

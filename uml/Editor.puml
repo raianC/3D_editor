@@ -1,0 +1,42 @@
+@startuml
+title Editor3D - Architecture générale
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+class Editor3D {
+    - Tool : ToolBox
+    - algo : Algorithms
+    - scene : Scene
+    - plyLoader : PLYLoader
+    - objLoader : ObjLoader
+    - TrashcanV : std::vector<std::vector<Vertex*>>
+    - TrashcanHE : std::vector<std::vector<HalfEdge*>>
+    - TrashcanF : std::vector<std::vector<Face*>>
+    --
+    + Editor3D()
+    + ~Editor3D()
+    + GetNeighbors(v : Vertex*) : std::vector<Vertex*>
+    + GetLinks(v : Vertex*) : std::vector<HalfEdge*>
+    + ShortestPath(from, to) : std::vector<HalfEdge*>
+    + SetupKeyBind() : void
+    + ShortestPathBetweenSelection() : std::vector<HalfEdge*>
+    + LinksOfSelection() : std::vector<HalfEdge*>
+    + NeighborsOfSelection() : std::vector<Vertex*>
+    + ClearTrash() : void
+    + Restore() : void
+    + Run(halfEdges) : bool
+}
+
+Editor3D *-- ToolBox
+Editor3D *-- Algorithms
+Editor3D *-- Scene
+Editor3D *-- PLYLoader
+Editor3D *-- ObjLoader
+
+Editor3D o-- "*" Vertex : Trashcan
+Editor3D o-- "*" HalfEdge : Trashcan
+Editor3D o-- "*" Face : Trashcan
+
+@enduml
