@@ -38,7 +38,8 @@ class Algorithms{
         std::vector<Vertex*> getNeighbors(Vertex* origin);
         std::vector<Face*> getLinkedFaces(Vertex* origin);
         std::vector<Vertex*> getnNeighbors(Vertex* origin,int n);
-        
+        std::vector<HalfEdge*> getnLinks(Vertex* origin,int n);
+
         void update(Point& current,std::set<Point>& vertexSet,std::unordered_map<Vertex*,Point>& bestKnownPoint);
         std::vector<HalfEdge*> Dijkstra(Vertex* origin, Vertex* target);
         double distance(Vertex* a,Vertex* b);

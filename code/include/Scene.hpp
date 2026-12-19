@@ -68,7 +68,8 @@ public:
     void addKeyBinding(int key, const std::string& label,std::function<void()> action, int requiredSelection = -1);
     void setStatus(const std::string& message);
     void setHighlight(const std::vector<Vertex*>& points, const std::vector<HalfEdge*>& edges);
-    
+
+     
     // Permet au callback statique d'accéder à la caméra de l'instance
     camera& getCamera() { return cam; }
 };

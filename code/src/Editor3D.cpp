@@ -35,7 +35,7 @@ void Editor3D::SetupKeyBind(){
 
     // K : voisins du sommet sélectionné
     scene.addKeyBinding(GLFW_KEY_K, "Voisins", [this]() {
-        std::vector<Vertex*> neighbors = algo.getNeighbors(Tool.getSelectionV()[0]);
+        std::vector<Vertex*> neighbors = algo.getnNeighbors(Tool.getSelectionV()[0],7);
 
         scene.setHighlight(neighbors, {});   // sommets voisins en vert
         scene.setStatus("Voisins : " + std::to_string(neighbors.size()));
@@ -43,7 +43,7 @@ void Editor3D::SetupKeyBind(){
 
     // L : liens (half-edges sortants) du sommet sélectionné
     scene.addKeyBinding(GLFW_KEY_L, "Liens", [this]() {
-        std::vector<HalfEdge*> links = algo.getLinks(Tool.getSelectionV()[0]);
+        std::vector<HalfEdge*> links = algo.getnLinks(Tool.getSelectionV()[0],19);
 
         scene.setHighlight({}, links);       // arêtes en jaune
         scene.setStatus("Liens : " + std::to_string(links.size()));

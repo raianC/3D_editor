@@ -32,7 +32,7 @@ int main() {
     std::filesystem::path doss3D = doss.parent_path().parent_path() / "3DModels";
 
     auto startTime = Clock::now();
-    std::string filePath = (doss3D / "Fantasy Dragon.ply").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
+    std::string filePath = (doss3D / "Goat skull.obj").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
 
     if (filePath.empty()) {
         std::cerr << "Erreur : Aucun fichier spécifié." << std::endl;
@@ -46,6 +46,7 @@ int main() {
         std::cout << "Chargement d'un fichier PLY." << std::endl;
         PLYLoader LYloader;
         LYloader.LoadFile(filePath);
+        std::cout << "[Chrono] TEMPS  chargement : " << elapsedMs(startTime, Clock::now()) << " ms" << std::endl;
         Mesh mesh(LYloader.GetPoints(), LYloader.GetFaces());
         return showMesh(mesh, startTime);
     }
@@ -53,6 +54,7 @@ int main() {
         std::cout << "Chargement d'un fichier OBJ." << std::endl;
         ObjLoader Objloader;
         Objloader.LoadFile(filePath);
+        std::cout << "[Chrono] TEMPS  chargement : " << elapsedMs(startTime, Clock::now()) << " ms" << std::endl;
         std::cout << "Finished loading OBJ file." << std::endl;
         Mesh mesh(Objloader.GetPoints(), Objloader.GetFaces());
         return showMesh(mesh, startTime);

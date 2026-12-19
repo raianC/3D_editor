@@ -170,7 +170,27 @@ std::vector<Vertex*> Algorithms::getnNeighbors(Vertex* origin, int n){
     return result;
 }
 
-
+std::vector<HalfEdge*> Algorithms::getnLinks(Vertex* origin,int n){
+    std::vector<HalfEdge*> visitedHalfEdge = {};
+    std::vector<HalfEdge*> HalfEdgeList = getLinks(origin);
+    std::vector<HalfEdge*> NewHalfEdgeList = {};
+    
+    for(int i =0;i<n;i++){
+        for(HalfEdge* current_he: HalfEdgeList){
+            if(!IsIn(visitedHalfEdge,current_he)){
+                std::vector<HalfEdge*> temp = getLinks(current_he->Target());
+                NewHalfEdgeList = vector_union(NewHalfEdgeList,temp);
+                visitedHalfEdge.push_back(current_he);
+            }
+        }
+        HalfEdgeList = NewHalfEdgeList;
+        NewHalfEdgeList.clear();
+    }
+    std::vector<HalfEdge*> result = {};
+    result = vector_differance(HalfEdgeList,visitedHalfEdge);
+    
+    return result;
+}
 
 
 
