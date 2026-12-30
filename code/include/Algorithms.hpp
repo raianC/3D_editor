@@ -33,6 +33,9 @@ class Algorithms{
 
         template <typename T> bool IsIn(std::vector<T>& vec,T value);
 
+        Eigen::Vector3d middle(Vertex* vertex1, Vertex* vertex2);
+
+        std::pair<Vertex*,HalfEdge*> NextBorderVertex(Vertex* vertex);
 
         std::vector<HalfEdge*> getLinks(Vertex* origin); // return the outgoing halfedges linked to the origin Vertex
         std::vector<Vertex*> getNeighbors(Vertex* origin);
@@ -45,7 +48,6 @@ class Algorithms{
         double distance(Vertex* a,Vertex* b);
 
 
-        std::unordered_map<HalfEdge*,Face*> FillGap(std::vector<HalfEdge*> borderHEList);
-        std::unordered_map<HalfEdge*,Face*> FillGap(std::vector<Vertex*> borderPointList);
+
         
 };

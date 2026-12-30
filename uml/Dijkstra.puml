@@ -1,0 +1,53 @@
+@startuml
+title Dijkstra - Gestion des points avec std::set
+
+start
+
+:Initialisation du Point de départ;
+:Insertion dans std::set<Point>;
+:Initialisation de bestKnownPoint;
+
+while (Le set n'est pas vide ?) is (Oui)
+
+    :Récupération du premier Point;
+    note right
+      *vertexSet.begin()
+
+      Le premier élément possède
+      la distance minimale grâce
+      à operator<
+    end note
+
+    :Retrait du Point du set;
+
+    if (Sommet cible atteint ?) then (Oui)
+        break
+    else (Non)
+    endif
+
+    :Récupération des demi-arêtes voisines;
+
+    while (Il reste des voisins ?) is (Oui)
+        :Calcul de la nouvelle distance;
+
+        if (Meilleur chemin trouvé ?) then (Oui)
+            :Mise à jour de bestKnownPoint;
+            :Suppression de l'ancienne valeur du set;
+            :Insertion du nouveau Point;
+        else (Non)
+        endif
+    endwhile (Non)
+
+endwhile (Non)
+
+:Reconstruction du chemin;
+note right
+  Utilisation de prev
+  pour remonter les demi-arêtes
+  jusqu'au sommet de départ.
+end note
+
+:Inversion du chemin;
+stop
+
+@enduml

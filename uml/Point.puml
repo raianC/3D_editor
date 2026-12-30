@@ -1,0 +1,27 @@
+@startuml
+
+title Point - Structure utilisée par Dijkstra
+
+skinparam classAttributeIconSize 0
+
+struct Point {
+    + vertex : Vertex*
+    + prev : HalfEdge*
+    + dist : double
+    --
+    + operator<(other : Point) : bool
+}
+
+Point --> Vertex : sommet associé
+Point --> HalfEdge : demi-arête précédente
+
+note bottom of Point
+  operator< compare :
+  1. La distance (dist)
+  2. Le pointeur du sommet en cas d'égalité
+
+  Permet au std::set<Point>
+  de maintenir les points triés.
+end note
+
+@enduml

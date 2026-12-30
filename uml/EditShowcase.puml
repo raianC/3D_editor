@@ -1,0 +1,48 @@
+@startuml
+
+title Gestion des modifications avec EditResult
+
+participant "ToolBox" as TB
+participant "Mesh" as M
+participant "EditResult" as ER
+
+== Suppression d'un élément ==
+
+TB -> M : Retirer l'élément
+M --> TB : Élément retiré
+TB -> ER : Ajouter le pointeur dans removedV / removedHE / removedF
+
+note right of ER
+  L'élément n'est plus dans le Mesh,
+  mais son pointeur est conservé
+  dans la liste des éléments supprimés.
+end note
+
+== Ajout d'un élément ==
+
+TB -> M : Ajouter le nouvel élément
+TB -> ER : Ajouter son pointeur dans addedV / addedHE / addedF
+
+note right of ER
+  Le pointeur désigne le même objet
+  que celui qui vient d'être ajouté au Mesh.
+end note
+
+== Modification d'un élément ==
+
+TB -> TB : Copier l'ancien élément
+TB -> M : Modifier l'élément actuel
+TB -> ER : Enregistrer le pointeur de l'élément et la copie de l'état antécédent\n dans ModifiedHE / ModifiedV
+
+
+note right of ER
+  Old : copie de l'état avant modification
+  Current : pointeur vers l'objet actuel
+
+  Lors du Undo :
+  *Current = *Old
+  restaure les valeurs sans changer
+  l'adresse de l'objet actuel.
+end note
+
+@enduml

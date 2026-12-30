@@ -5,7 +5,7 @@
 #include <3D_model/Vertex.hpp>
 #include <3D_model/Mesh.hpp>
 #include <Algorithms.hpp>
-
+#include <Inspector.hpp>
 
 
 struct ModifiedHE{
@@ -16,8 +16,6 @@ struct ModifiedHE{
 struct ModifiedV{
     Vertex* OldV;
     Vertex* CurrentV;
-    Eigen::Vector3d OldPosition;
-
 };
 
 struct EditResult {
@@ -42,6 +40,7 @@ struct EditResult {
 class ToolBox{
     private:
         Algorithms algo;
+        Inspector inspector;
         std::vector<Vertex*> currentSelectionV;
         std::vector<HalfEdge*> currentSelectionHE;
         std::vector<Face*> currentSelectionF;
@@ -50,7 +49,6 @@ class ToolBox{
         //sub fonctions to help the Tools
         void AddVertex(Mesh* mesh, Eigen::Vector3d position);
         
-        Eigen::Vector3d middle(Vertex* vertex1, Vertex* vertex2);
 
         HalfEdge* LinkVertexBorder(Vertex* origin, Vertex* target);
         std::vector<HalfEdge*> LinkVertex(Vertex* origin, Vertex* target);
@@ -81,6 +79,11 @@ class ToolBox{
 
         EditResult SplitEdge(Mesh* mesh, HalfEdge* target);
         EditResult SplitEdgeBorder(Mesh* mesh, HalfEdge* target);
+
+
+
+        EditResult FillGap(Mesh* mesh, std::vector<Vertex*> borderPointList);
+        EditResult FillTriGap(Mesh* mesh, std::vector<Vertex*>& borderPointList);
         
 
         

@@ -136,25 +136,58 @@ bool Editor3D::Run(std::vector<HalfEdge*> halfEdges){
     scene.draw(halfEdges, scene.getwindow());
     return true;
 }
+
+
+
+void Editor3D::UseFunction(EditResult edit){
+    TrashCan.push_back(edit);
+    
+    if (TrashCan.size()>5){
+        TrashCan.erase(TrashCan.begin());
+    }
+}
+
+
+
+
+
 void Editor3D::ClearTrash(){
-    for(std::vector<Face*> list : TrashcanF){
-        for(Face* face: list){
-            delete face;
-        }
+    TrashCan.clear();
+}
+
+
+void Editor3D::Restore(Mesh* mesh){
+    EditResult edit = TrashCan.back();
+    TrashCan.pop_back();
+
+    for (Vertex* vert : edit.addedV){
+        mesh->DeleteVertex(vert);
     }
-    for(std::vector<HalfEdge*> list : TrashcanHE){
-        for(HalfEdge* he: list){
-            delete he;
-        }
+    for (Vertex* vert : edit.removedV){
+        mesh->addVertex(vert);
     }
-    for(std::vector<Vertex*> list : TrashcanV){
-        for(Vertex* vertex: list){
-            delete vertex;
-        }
+    for (ModifiedV modV: edit.modifiedV){
+        *modV.CurrentV = *modV.OldV;
     }
-    TrashcanF.clear();
-    TrashcanHE.clear();
-    TrashcanV.clear();
+
+    
+    for (Face* face : edit.addedF){
+        mesh->DeleteFace(face);
+    }
+    for (Face* face : edit.removedF){
+        mesh->addFace(face);
+    }
+
+    
+    for (HalfEdge* he : edit.addedHE){
+        mesh->DeleteHE(he);
+    }
+    for (HalfEdge* he : edit.removedHE){
+        mesh->addHalfEdge(he);
+    }
+    for (ModifiedHE modHE: edit.modifiedHE){
+        *modHE.CurrentHE = *modHE.OldHE;
+    }
 }
 
 

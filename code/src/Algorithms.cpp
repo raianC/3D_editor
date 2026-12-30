@@ -60,7 +60,38 @@ double Algorithms::distance(Vertex* a, Vertex* b){
     return std::sqrt(std::pow(vector[0],2)+std::pow(vector[1],2)+std::pow(vector[2],2));
 }
 
+Eigen::Vector3d Algorithms::middle(Vertex* origin,Vertex* target){
+    return (origin->getPosition() + target->getPosition())/2;
+}
 
+
+
+std::pair<Vertex*,HalfEdge*> Algorithms::NextBorderVertex(Vertex* vertex){
+    std::pair<Vertex*,HalfEdge*> result = {nullptr,nullptr};
+    if (vertex == nullptr){
+        ALGO_ERR("");
+        return result;
+    }
+
+    HalfEdge* he = vertex->getHalfEdge();
+    if (he==nullptr){return result;}
+    if (he->Twin()==nullptr){
+        result = {he->Target(),he};
+        return result;
+    }
+
+    do {
+        he = he->Twin()->Next();
+        if(he==vertex->getHalfEdge()){
+            ALGO_ERR("");
+            break;
+        }
+
+
+    } while (he->Twin()!=nullptr);
+    result = {he->Target(),he};
+    return result;
+}
 
 
 std::vector<HalfEdge*> Algorithms::getLinks(Vertex* origin){
@@ -266,12 +297,3 @@ std::vector<HalfEdge*> Algorithms::Dijkstra(Vertex* origin, Vertex* target){
 
 
 
-std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<HalfEdge*> borderList){
-    std::unordered_map<HalfEdge*,Face*> temp = {}; // Placeholder
-    return temp;
-}
-
-std::unordered_map<HalfEdge*,Face*> Algorithms::FillGap(std::vector<Vertex*> borderPointList){
-    std::unordered_map<HalfEdge*,Face*> temp = {};  // Placeholder
-    return temp;
-}

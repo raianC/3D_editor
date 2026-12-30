@@ -54,11 +54,47 @@ static void recordHE(EditResult& edit, HalfEdge* he){
 static void recordV(EditResult& edit, Vertex* v){
     Vertex* old = new Vertex;
     *old = *v;
-    edit.modifiedV.push_back({old, v, v->getPosition()});
+    edit.modifiedV.push_back({old, v});
 }
 
 
+// Returns why a half-edge is broken, or nullptr if it looks fine
+static const char* halfEdgeProblem(HalfEdge* he){
+    if(he == nullptr)                   return "half-edge is null";
+    if(he->Target() == nullptr)         return "no target vertex";
+    if(he->getFace() == nullptr)        return "no face";
+    if(he->Next() == nullptr)           return "next is null";
+    if(he->Next()->Next() == nullptr)   return "next->next is null";
+    if(he->Next()->Next()->Next() != he) return "next loop doesn't close after 3 half-edges";
+    if(he->Twin() != nullptr && he->Twin()->Twin() != he) return "twin doesn't point back";
+    return nullptr;
+}
 
+static bool checkEdit(Inspector& inspector, const EditResult& edit, const char* where){
+    bool ok = true;
+    auto report = [&](const char* list, size_t i, const char* why){
+        std::cerr << "[ToolBox::" << where << "] " << list << "[" << i << "]: " << why << std::endl;
+        ok = false;
+    };
+
+    for(size_t i = 0; i < edit.addedV.size(); i++){
+        Vertex* v = edit.addedV[i];
+        if(v == nullptr) report("addedV", i, "vertex is null");
+        else if(!inspector.Testfundamentals(v)) report("addedV", i, "vertex has no half-edge");
+    }
+    for(size_t i = 0; i < edit.addedHE.size(); i++){
+        if(const char* why = halfEdgeProblem(edit.addedHE[i])) report("addedHE", i, why);
+    }
+    for(size_t i = 0; i < edit.modifiedHE.size(); i++){
+        if(const char* why = halfEdgeProblem(edit.modifiedHE[i].CurrentHE)) report("modifiedHE", i, why);
+    }
+    for(size_t i = 0; i < edit.addedF.size(); i++){
+        Face* f = edit.addedF[i];
+        if(f == nullptr) report("addedF", i, "face is null");
+        else if(!inspector.TestIntegrity(f)) report("addedF", i, "face failed integrity test");
+    }
+    return ok;
+}
 
 
 
@@ -93,10 +129,6 @@ void ToolBox::Selection(int amount){
     }
 }
 
-
-Eigen::Vector3d ToolBox::middle(Vertex* origin,Vertex* target){
-    return (origin->getPosition() + target->getPosition())/2;
-}
 
 
 HalfEdge* ToolBox::LinkVertexBorder(Vertex* origin, Vertex* target){
@@ -140,7 +172,7 @@ std::vector<HalfEdge*> ToolBox::LinkVertex(Vertex* origin, Vertex* target){
 // Les half-edges doivent être donnés dans l'ordre du cycle.
 Face* ToolBox::generateFace(HalfEdge* he0,HalfEdge* he1, HalfEdge* he2){
     if(he0==nullptr||he1==nullptr||he2==nullptr){
-        Tool_ERR("Error: null HalfEdge");
+        Tool_ERR("Cannot create face, null half-edge (he0=" << he0 << ", he1=" << he1 << ", he2=" << he2 << ")");
         return nullptr;
     }
 
@@ -255,7 +287,7 @@ void ToolBox::AddVertex(Mesh* mesh,Eigen::Vector3d position){
 EditResult ToolBox::Delete(Mesh* mesh,Face* face){
     EditResult edit;
     if(face == nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Cannot delete: face is null");
         return edit;
     }
 
@@ -299,7 +331,7 @@ EditResult ToolBox::Delete(Mesh* mesh,Face* face){
 EditResult ToolBox::Delete(Mesh* mesh,Vertex* target){
     EditResult edit;
     if(target == nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Cannot delete: vertex is null");
         return edit;
     }
     std::vector<Face*> face_List = algo.getLinkedFaces(target);
@@ -317,7 +349,7 @@ EditResult ToolBox::Delete(Mesh* mesh,HalfEdge* target){
     EditResult edit;
 
     if(target == nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Cannot delete: half-edge is null");
         return edit;
     }
 
@@ -346,12 +378,13 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     EditResult edit;
     
     if(he == nullptr || mesh == nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Cannot split: " << (mesh == nullptr ? "mesh is null" : "half-edge is null"));
         return edit;
     }
     
     if(he->Twin()==nullptr){
         edit = SplitEdgeBorder(mesh,he);
+        checkEdit(inspector, edit, __func__);
         return edit;
     }
 
@@ -360,14 +393,16 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     //vertex affected by the change {origin,R,opposite,L}
     std::vector<Vertex*> Points = {he->Twin()->Target(),he->Twin()->Next()->Target(),he->Target(),he->Next()->Target()};
 
+    std::vector<HalfEdge*> Link = {he->Twin()->Next(),he->Twin()->Next()->Next(),he->Next()->Next(), he->Next()};
+
     
     Vertex* newVertex = new Vertex;
-    newVertex->setPosition(middle(Points[0],Points[2]));
+    newVertex->setPosition(algo.middle(Points[0],Points[2]));
 
-    recordHE(edit, he->Twin()->Next()->Next());
-    recordHE(edit, he->Twin()->Next());
-    recordHE(edit, he->Next()->Next());
-    recordHE(edit, he->Next());
+    recordHE(edit, Link[1]);
+    recordHE(edit, Link[0]);
+    recordHE(edit, Link[2]);
+    recordHE(edit, Link[3]);
 
     mesh->DeleteFace(he->getFace());
     mesh->DeleteFace(he->Twin()->getFace());
@@ -380,26 +415,17 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     edit.removedHE.push_back(he->Twin());
 
     std::vector<HalfEdge*> newHE = LinkVertex(newVertex,Points[0]);
+    newVertex->setHalfEdge(newHE[0]);
 
     for(int i=1; i<4;i++){
         std::vector<HalfEdge*> temp = LinkVertex(newVertex,Points[i]);
         newHE = algo.vector_union(newHE,temp); // add the other HalfEdges to the back
-    }
+    }    
 
-    newHE[0]->setNext(he->Twin()->Next());
-    newHE[4]->setNext(newHE[0]);
-    newHE[3]->setNext(he->Twin()->Next()->Next());
-    newHE[6]->setNext(newHE[3]);
-    newHE[5]->setNext(he->Next());
-    newHE[8]->setNext(newHE[5]);
-    newHE[2]->setNext(he->Next()->Next());
-    newHE[7]->setNext(newHE[2]);
-    
-
-    Face* f1 = generateFace(newHE[0],he->Twin()->Next(),newHE[4]);
-    Face* f2 = generateFace(newHE[3],he->Twin()->Next()->Next(),newHE[6]);
-    Face* f3 = generateFace(newHE[5],he->Next(),newHE[8]);
-    Face* f4 = generateFace(newHE[2],he->Next()->Next(),newHE[7]);
+    Face* f1 = generateFace(newHE[0],Link[0],newHE[3]);
+    Face* f2 = generateFace(newHE[2],Link[1],newHE[5]);
+    Face* f3 = generateFace(newHE[4],Link[3],newHE[7]);
+    Face* f4 = generateFace(newHE[6],Link[2],newHE[1]);
 
     mesh->addFace(f1);
     mesh->addFace(f2);
@@ -423,12 +449,9 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
 
     mesh->addVertex(newVertex);
     edit.addedV.push_back(newVertex);
-    he->Twin()->Next()->Next()->setNext(newHE[6]);
-    he->Twin()->Next()->setNext(newHE[4]);
-    he->Next()->Next()->setNext(newHE[7]);
-    he->Next()->setNext(newHE[8]);
-    
 
+    
+    checkEdit(inspector, edit, __func__);
     return edit;
 }       
 
@@ -439,17 +462,19 @@ EditResult ToolBox::SplitEdgeBorder(Mesh* mesh, HalfEdge* he){
     EditResult edit;
 
     if(he == nullptr || mesh == nullptr){
-        Tool_ERR("Error");
+        Tool_ERR("Cannot split: " << (mesh == nullptr ? "mesh is null" : "half-edge is null"));
         return edit;
     }
     //vertex affected by the change {origin,opposite,third vertex}
     std::vector<Vertex*> Points = {he->getOrigin(),he->Target(),he->Next()->Target()};
+
+    std::vector<HalfEdge*> Link = {he->Next(),he->Next()->Next()};
     
     Vertex* newVertex = new Vertex;
-    newVertex->setPosition(middle(Points[0],Points[1]));
+    newVertex->setPosition(algo.middle(Points[0],Points[1]));
 
-    recordHE(edit, he->Next()->Next());
-    recordHE(edit, he->Next()); 
+    recordHE(edit, Link[1]);
+    recordHE(edit, Link[0]); 
 
     edit.removedHE.push_back(he);
     edit.removedF.push_back(he->getFace());
@@ -461,34 +486,111 @@ EditResult ToolBox::SplitEdgeBorder(Mesh* mesh, HalfEdge* he){
     HalfEdge* he0 = LinkVertexBorder(Points[0],newVertex);
     HalfEdge* he4 = LinkVertexBorder(newVertex, Points[1]);
     std::vector<HalfEdge*> HE_list = LinkVertex(newVertex,Points[2]);
+    newVertex->setHalfEdge(HE_list[0]);
     
-    Face* f1 = generateFace(he0,HE_list[0],he->Next()->Next());
-    Face* f2 = generateFace(he4,he->Next(),HE_list[1]);
+    Face* f1 = generateFace(he0,HE_list[0],Link[1]);
+    Face* f2 = generateFace(he4,Link[0],HE_list[1]);
 
     edit.addedF.push_back(f1);
     edit.addedF.push_back(f2);
     mesh->addFace(f1);
     mesh->addFace(f2);
-    
-    he0->setNext(HE_list[0]);
-    HE_list[0]->setNext(he->Next()->Next());
-    HE_list[1]->setNext(he4);
-    he4->setNext(he->Next());
-
-    
-
 
     edit.addedHE.push_back(he0);
     edit.addedHE.push_back(HE_list[0]);
     edit.addedHE.push_back(HE_list[1]);
     edit.addedHE.push_back(he4);
 
+    mesh->addHalfEdge(he0);
+    mesh->addHalfEdge(he4);
+    mesh->addHalfEdge(HE_list[0]);
+    mesh->addHalfEdge(HE_list[1]);
+    
     mesh->addVertex(newVertex);
     edit.addedV.push_back(newVertex);
 
-    he->Next()->Next()->setNext(he0);
-    he->Next()->setNext(HE_list[1]);
+    return edit;
+}
 
+
+
+
+
+EditResult ToolBox::FillGap(Mesh* mesh, std::vector<Vertex*> borderPointList){
+    EditResult edit;
+    int n = borderPointList.size();
+    int i = 0;
+
+    while (borderPointList.size()>=3){
+        if (i>n){ // Security to prevent infinit loops
+            Tool_ERR("Gap not filled after " << i << " iterations, " << borderPointList.size() << " border vertices left");
+            break;
+        }
+        
+        edit += FillTriGap(mesh, borderPointList);
+        i++;
+    }
+
+    checkEdit(inspector, edit, __func__);
+    return edit;
+}
+
+
+EditResult ToolBox::FillTriGap(Mesh* mesh, std::vector<Vertex*>& borderPointList){
+    //fills simple triangular holes
+    EditResult edit;
+
+    //logic to put in a loop
+    Vertex* Point1 = borderPointList[0];
+    std::pair<Vertex*,HalfEdge*>  Point2 = algo.NextBorderVertex(Point1);
+    std::pair<Vertex*,HalfEdge*>  Point3 = algo.NextBorderVertex(Point2.first);
+    
+    recordHE(edit,Point2.second);
+    recordHE(edit,Point3.second);
+    
+
+
+    /*
+    Creation of the new face and halfedges
+    */
+
+    HalfEdge* he0 = new HalfEdge;
+    HalfEdge* he1 = new HalfEdge;
+    HalfEdge* he2 = new HalfEdge;
+    
+    he0->setTarget(Point3.first);
+    he1->setTarget(Point2.first);
+    he2->setTarget(Point1);
+    
+    // modification des twins
+    he0->setTwin(nullptr);
+    he1->setTwin(Point3.second);
+    Point3.second->setTwin(he1);
+    he2->setTwin(Point2.second);
+    Point2.second->setTwin(he2);
+
+
+    Face* face = generateFace(he0,he1,he2);
+
+    //Updating mesh
+    mesh->addFace(face);
+    mesh->addHalfEdge(he0);
+    mesh->addHalfEdge(he1);
+    mesh->addHalfEdge(he2);
+    
+    //saving changes
+    edit.addedHE.push_back(he0);
+    edit.addedHE.push_back(he1);
+    edit.addedHE.push_back(he2);
+    edit.addedF.push_back(face);
+
+    //We remove the vertex that isn't bordering the hole anymore
+
+    auto vert2 = std::find(borderPointList.begin(),borderPointList.end(),Point2.first);
+
+    borderPointList.erase(vert2);
+
+    
     return edit;
 }
 

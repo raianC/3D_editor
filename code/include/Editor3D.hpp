@@ -21,9 +21,7 @@ class Editor3D {
         PLYLoader plyLoader;
         ObjLoader objLoader;
 
-        std::vector<std::vector<Vertex*>> TrashcanV;
-        std::vector<std::vector<HalfEdge*>> TrashcanHE;
-        std::vector<std::vector<Face*>> TrashcanF;
+        std::vector<EditResult> TrashCan;
 
     
     public:
@@ -39,9 +37,10 @@ class Editor3D {
         std::vector<HalfEdge*> LinksOfSelection();
         std::vector<Vertex*> NeighborsOfSelection();
 
+        void UseFunction(EditResult edit);
 
         void ClearTrash();
-        void Restore();
+        void Restore(Mesh* mesh);
 
         bool Run(std::vector<HalfEdge*> halfEdges);
 

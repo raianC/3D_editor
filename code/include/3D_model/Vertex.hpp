@@ -15,6 +15,7 @@ class Vertex {
         Eigen::Vector3d position;
         HalfEdge* halfedge;
     public:
+    
         Eigen::Vector3d getPosition();
         HalfEdge* getHalfEdge();
         void setPosition(Eigen::Vector3d newPosition);
