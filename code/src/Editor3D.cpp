@@ -152,11 +152,23 @@ void Editor3D::UseFunction(EditResult edit){
 
 
 void Editor3D::ClearTrash(){
+    for (EditResult& edit : TrashCan){
+        // snapshots
+        for (ModifiedV& modV : edit.modifiedV)     delete modV.OldV;
+        for (ModifiedHE& modHE : edit.modifiedHE)  delete modHE.OldHE;
+
+        // removed elements can never come back now
+        for (Vertex* vert : edit.removedV)   delete vert;
+        for (Face* face : edit.removedF)     delete face;
+        for (HalfEdge* he : edit.removedHE)  delete he;
+    }
     TrashCan.clear();
 }
 
 
 void Editor3D::Restore(Mesh* mesh){
+    if (TrashCan.empty()) return;
+
     EditResult edit = TrashCan.back();
     TrashCan.pop_back();
 
@@ -168,6 +180,7 @@ void Editor3D::Restore(Mesh* mesh){
     }
     for (ModifiedV modV: edit.modifiedV){
         *modV.CurrentV = *modV.OldV;
+        delete modV.OldV;
     }
 
     
@@ -187,7 +200,12 @@ void Editor3D::Restore(Mesh* mesh){
     }
     for (ModifiedHE modHE: edit.modifiedHE){
         *modHE.CurrentHE = *modHE.OldHE;
+        delete modHE.OldHE;
     }
-}
 
+    // free the undone additions last: the loops above may still write to them
+    for (Vertex* vert : edit.addedV)   delete vert;
+    for (Face* face : edit.addedF)     delete face;
+    for (HalfEdge* he : edit.addedHE)  delete he;
+}
 
