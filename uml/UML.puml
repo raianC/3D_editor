@@ -119,7 +119,6 @@ class ToolBox {
     - currentSelectionHE : std::vector<HalfEdge*>
     - currentSelectionF : std::vector<Face*>
     - Block : bool = false
-    - AddVertex(mesh : Mesh*, position : Eigen::Vector3d) : void
     - middle(vertex1 : Vertex*, vertex2 : Vertex*) : Eigen::Vector3d
     - LinkVertexBorder(origin : Vertex*, target : Vertex*) : HalfEdge*
     - LinkVertex(origin : Vertex*, target : Vertex*) : std::vector<HalfEdge*>

@@ -259,26 +259,6 @@ EditResult ToolBox::Move(Eigen::Vector3d distance, Face* target){
 
 
 
-void ToolBox::AddVertex(Mesh* mesh,Eigen::Vector3d position){
-    if(mesh == nullptr){
-        Tool_ERR("Error: Missing Mesh");
-        return;
-    }
-    Vertex* newVertex = new Vertex;
-    newVertex->setPosition(position);
-    mesh->addVertex(newVertex);
-
-    std::cout<<"Please link the vertex to 2 other vertex"<<std::endl;
-}
-
-
-
-
-
-
-
-
-
 
 
 // Delete functions

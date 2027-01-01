@@ -46,9 +46,7 @@ class ToolBox{
         std::vector<Face*> currentSelectionF;
         bool Block = false;
 
-        //sub fonctions to help the Tools
-        void AddVertex(Mesh* mesh, Eigen::Vector3d position);
-        
+        //sub functions to help the Tools
 
         HalfEdge* LinkVertexBorder(Vertex* origin, Vertex* target);
         std::vector<HalfEdge*> LinkVertex(Vertex* origin, Vertex* target);
@@ -66,7 +64,6 @@ class ToolBox{
         std::vector<Vertex*>& getSelectionV();
         std::vector<HalfEdge*>& getSelectionHE();
         std::vector<Face*>& getSelectionF();
-
 
         EditResult Move(Eigen::Vector3d distance, Vertex* target);
         EditResult Move(Eigen::Vector3d distance, HalfEdge* target);

@@ -160,12 +160,25 @@
 % =================================================
 \pagenumbering{arabic}
 
+
+
+
 \section{Introduction}
 
 Ce projet consiste à développer un éditeur 3D capable de charger, afficher et manipuler des modèles 3D à partir de fichiers aux formats .PLY et .OBJ. 
 L'objectif principal est de permettre à l'utilisateur d'interagir avec les modèles 3D de manière intuitive et efficace. 
 Pour cela, nous devons mettre en place une structure de données adaptée pour représenter les maillages 3D, ainsi qu'un système d'affichage performant utilisant OpenGL. 
 Les grandes étapes du projet incluent la conception de la structure de données Halfedge, le développement du chargeur de fichiers, l'implémentation du système d'affichage et la création d'une interface utilisateur.
+
+
+
+
+
+
+
+
+
+
 
 \section{Problème}
 
@@ -178,6 +191,17 @@ Les objectifs spécifiques du projet incluent :
 \end{itemize}
 
 \newpage
+
+
+
+
+
+
+
+
+
+
+
 \section{Contexte du projet}
 
 Dans le cadre de la matière Computer Science, nous avons été amenés à réaliser un projet en C++ portant sur la programmation et la géométrie. L'objectif principal de ce projet était de développer un éditeur 3D capable de charger, afficher et manipuler des modèles 3D à partir de fichiers aux formats .PLY et .OBJ. 
@@ -187,6 +211,22 @@ Les contraintes du projet incluaient la gestion efficace des données géométri
 Pour le moment, nous avons réussi à implémenter les fonctionnalités de base, le chargement des fichiers .PLY et .OBJ, ainsi que l'affichage des modèles 3D. Cependant, il reste encore des améliorations à apporter, notamment en ce qui concerne l'optimisation des performances et l'ajout de fonctionnalités supplémentaires pour enrichir l'expérience utilisateur.
 
 \newpage
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 \section{UML}
 
@@ -226,6 +266,32 @@ Pour le loader, nous avons utilisé une classe générique pour permettre le cha
 Grâce à cela, nous avons pu créer des classes spécifiques pour chaque format de fichier, telles que \texttt{PLYLoader} et \texttt{OBJLoader}, qui héritent de la classe générique \texttt{Loader}. Cela nous a permis de gérer facilement l'ajout de nouveaux formats de fichiers à l'avenir.
 
 \newpage
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Editeur3D}
+
+
+La gestion de la corbeille et les fonctions de restauration associées seront présentées plus en détail dans la section consacrée à la gestion des modifications et à la structure \texttt{EditResult}.
+
+
+
+
+
+
+
+
+
 \section{Loader}
 
 Le système de chargement des fichiers de notre projet repose actuellement sur deux classes spécifiques, \texttt{PlyLoader} et \texttt{ObjLoader}, qui héritent toutes deux de la classe générique \texttt{Loader}.
@@ -238,6 +304,17 @@ La classe \texttt{ObjLoader} permet de charger les fichiers au format \texttt{.o
 Enfin, les deux classes stockent les données extraites dans deux tableaux : \texttt{tabPoint} et \texttt{tabFace}. Le premier contient les coordonnées des sommets sous la forme d'un \texttt{std::vector<Eigen::Vector3d>}, tandis que le second contient les faces sous la forme d'un \texttt{std::vector<std::vector<int>>}. Cette organisation permet de représenter les sommets et la connectivité du modèle 3D dans des structures de données directement exploitables par le reste du programme.
 
 \newpage
+
+
+
+
+
+
+
+
+
+
+
 \section{Halfedge}
 
 Notre structure Halfedge repose sur trois classes étroitement liées : \texttt{Vertex}, \texttt{Face} et \texttt{HalfEdge}.
@@ -253,6 +330,181 @@ L'organisation de ces liens permet de parcourir efficacement le maillage et d'ac
 La structure du maillage est générée par la classe \texttt{Mesh}, à partir des tableaux de sommets et de faces fournis par le module de chargement (\texttt{Loader}). Les éléments sont ensuite organisés dans trois tableaux : \texttt{tabVertex}, \texttt{tabFace} et \texttt{tabHE}, qui contiennent respectivement les sommets, les faces et les objets \texttt{HalfEdge} du maillage.
 
 \newpage
+
+
+
+
+
+
+
+
+
+
+
+\section{Inspector}
+La class \texttt{Inspector} est une classe utilitaire qui permet de vérifier certaines propriétés fondamentales des éléments du maillage.Elle contient une méthode \texttt{Testfundamentals} surchargée pour les sommets, faces et halfedges. Ces méthodes permettent de s'assurer que les éléments testés respectent certaines propriétés primordiales au bon fonctionnement de la structure Halfedge et du reste du programme.
+\begin{itemize}
+    \item \texttt{Vertex} : \newline Un sommet doit simplement posséder un pointeur vers un halfedge sortant valid.
+    \item \texttt{HalfEdge} : \newline Un halfedge doit tout d'abord posséder des pointeurs vers un sommet, un halfedge suivent et face valide. Ensuite on test qu'après trois next on retrouve le halfedge de départ, et que l'opposé de l'opposé est bien aussi le halfedge de départ dans le cas où l'halfedge n'est pas un bord.
+    \item \texttt{Face} : \newline Une face est considérée comme valide si elle possède un halfedge associé et que celui-ci est lui-même valide. On vérifie également que les trois halfedges formant son contour possèdent bien un pointeur vers la face testée.
+    \newline
+
+    \item \texttt{TestIntegrity(Face* face)} : \newline Cette méthode vérifie l'intégrité complète d'une face en testant également les trois halfedges et les sommets qui la composent, à l'aide des méthodes \texttt{Testfundamentals} précédentes.
+\end{itemize}
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Algorithmes}
+La classe \texttt{Algorithmes} contient les méthodes permettant de calculer ou de determiner certains caractéristiques du maillages sans le modifier.
+Les fonctions actuellement implémentées sont :
+\newline
+\noindent\textbf{Le templates permettant de faciliter la manipulation des vecteurs :}
+\begin{itemize}
+    
+    \item \texttt{vector\_differance(std::vector<T>\& vec1, std::vector<T>\& vec2)} : 
+    \newline Cette fonction est une template qui permet de calculer la différence entre deux vecteurs. Elle retourne un nouveau vecteur contenant les éléments présents dans le premier vecteur mais absents dans le second.
+    \newline
+
+    \item \texttt{vector\_union(std::vector<T>\& vec1,std::vector<T>\& vec2)} : 
+    \newline Cette fonction est une template qui permet de calculer l'union entre deux vecteurs sans doublons.
+    \newline
+
+    \item \texttt{IsIn(std::vector<T>\& vec,T value)} : 
+    \newline La focntion \texttt{IsIn} est une template qui renvoie un booléen indiquant si la valeurs est présente dans le vector ou non.
+
+    \end
+{itemize}
+
+\quad 
+
+\begin{itemize}
+
+    \item \texttt{middle(Vertex* vertex1, Vertex* vertex2)} : 
+    \newline Méthode qui renvoie un \texttt{Eigen::Vector3d} représentant le milieu entre deux sommets.
+    \newline
+
+    \item \texttt{distance(Vertex* a,Vertex* b)} : 
+    \newline Méthode qui renvoie la distance entre deux sommets.
+    \newline
+
+    \item \texttt{getLinks(Vertex* origin) et getnLinks(Vertex* origin,int n)} : 
+    \newline Ces méthodes permettent de déterminer les halfedges sortant d'un sommet donné adapté à une profondeur donnée.
+    \newline
+
+    \item \texttt{getNeighbors(Vertex* origin) et getnNeighbors(Vertex* origin,int n)} : 
+    \newline Ces méthodes permettent de déterminer les sommets voisins d'un sommet donné adapté à une profondeur donnée. Elles réutilisent la fonction \texttt{getLinks} pour parcourir les halfedges sortants et récupérer les sommets cibles correspondants.
+    \newline
+
+    \item \texttt{getLinkedFaces(Vertex* origin)} : 
+    \newline Cette méthode permet de déterminer les faces dont le sommet donné est générateur.Elle utilise aussi la fonction \texttt{getLinks} pour parcourir les halfedges sortants et récupérer les faces correspondantes.
+
+\end{itemize}
+
+\begin{itemize}
+
+    \item \texttt{Dijkstra(Vertex* origin, Vertex* target)} : 
+    \newline Il s'agit d'une implémentation de l'algorithme de Dijkstra permettant de déterminer le chemin le plus court entre deux sommets du maillage. L'algorithme compare les distances 3D entre les sommets. Il utilise également une structure de données \texttt{Point}, qui contient un pointeur vers le sommet, la distance entre ce sommet et le sommet d'origine, ainsi qu'un pointeur vers le halfedge utilisé pour accéder à ce sommet. L'opérateur \texttt{<} est surchargé afin de permettre l'utilisation de cette structure avec un \texttt{set} et ainsi de faciliter l'accès au sommet ayant la plus petite distance par rapport à l'origine.
+
+    Pour simplifier la lecture du code, nous avons séparé la logique de mise à jour des distances dans une fonction \texttt{update}.
+    \newline
+    
+    \item \texttt{update(Point\& current, std::set<Point>\& vertexSet,}\\
+    \texttt{std::unordered\_map<Vertex*,Point>\& bestKnownPoint)} : 
+    \newline Cette méthode est utilisée par Dijkstra pour mettre à jour les distances des sommets à parcourir, ainsi que la liste des nouveaux sommets à explorer.
+
+\end{itemize}
+
+\newpage
+
+
+
+
+
+
+
+
+
+
+
+\section{Toolbox}
+
+La classe \texttt{Toolbox} contient les méthodes permettant de modifier la géométrie du maillage. Elle utilise les méthodes des classes \texttt{Algorithmes} et \texttt{Inspector} pour effectuer les calculs et vérifications nécessaires. Afin de connaître les modifications effectuées, toutes les fonctions renvoient une structure \texttt{EditResult} contenant les informations sur les éléments ajoutés, supprimés ou modifiés.
+
+Cette boîte à outils contient les méthodes suivantes :
+\begin{itemize}
+
+    \item \texttt{Move} : \newline
+    Méthode permettant de déplacer un élément du maillage. Elle est surchargée pour fonctionner avec les sommets, les halfedges et les faces.
+    \newline
+
+    \item \texttt{Delete} : \newline
+    Méthode permettant de supprimer un élément du maillage. Elle est surchargée pour fonctionner avec les sommets, les halfedges et les faces.
+    \newline
+
+    \item \texttt{SplitEdge(Mesh* mesh, HalfEdge* target) et SplitEdgeBorder(Mesh* mesh, HalfEdge* target)} : \newline
+    Méthodes permettant de scinder une arête du maillage, aussi bien dans un cas normal que sur un bord. Elles suppriment le halfedge cible ainsi que les deux faces associées à celui-ci et à son opposé, puis reconstruisent le maillage en ajoutant un sommet au milieu de l'arête et en créant les halfedges et les faces nécessaires.
+    \newline
+
+    \item \texttt{FillTriGap(Mesh* mesh, std::vector<Vertex*>\& borderPointList)} et \\
+          \texttt{FillGap(Mesh* mesh, std::vector<Vertex*> borderPointList)} : \newline
+    Méthodes permettant de remplir un trou dans le maillage. \texttt{FillTriGap} est utilisée pour les trous triangulaires, tandis que \texttt{FillGap} est utilisée pour les trous de forme quelconque.
+
+    L'algorithme utilisé dans \texttt{FillGap} consiste à créer une face triangulaire à partir d'un triplet de sommets consécutifs du bord. Pour cela, on détermine les deux sommets consécutifs d'un sommet de la liste de bord, puis on utilise la fonction \texttt{FillTriGap} pour créer la face et on retire de la liste le sommet ne faisant plus partie du bord. On répète cette opération jusqu'à ce que la liste de bord ne contienne plus que deux sommets, ce qui signifie que le trou est rempli.
+
+\end{itemize}
+\vspace{5mm}
+
+La classe contient également des fonctions utilitaires privées permettant de faciliter le débogage et la lecture du code. Ces fonctions sont les suivantes :
+
+\begin{itemize}
+
+    \item \texttt{LinkVertexBorder(Vertex* origin, Vertex* target) et LinkVertex(Vertex* origin, Vertex* target)} : \newline
+    Méthodes permettant de créer un ou deux halfedges entre deux sommets. Le cas des halfedges situés sur les bords est géré par la fonction \texttt{LinkVertexBorder}, tandis que celui des halfedges internes est géré par la fonction \texttt{LinkVertex}.
+    \newline
+
+    \item \texttt{generateFace(HalfEdge* he0, HalfEdge* he1, HalfEdge* he2)} : \newline
+    Méthode permettant de générer une face à partir de trois halfedges. Elle relie les halfedges entre eux et à la face générée en modifiant leurs pointeurs vers le halfedge suivant et vers la face associée.
+
+\end{itemize}
+
+
+
+
+\section{EditResult et Restoration d'état précédent}
+
+La structure \texttt{EditResult} est utilisée par la classe \texttt{Editeur3D} afin de connaître les modifications effectuées et de pouvoir les annuler.
+La structure contient huit listes de données sous forme de \texttt{vector} : trois listes pour les \texttt{HalfEdge}, \texttt{Vertex} et \texttt{Face} ajoutés, trois autres pour ceux supprimés du maillage, ainsi que deux listes de structures \texttt{ModifiedV} et \texttt{ModifiedHE} pour les sommets et halfedges modifiés.
+
+Les sous-structures \texttt{ModifiedV} et \texttt{ModifiedHE} contiennent chacune deux pointeurs : l'un vers une copie de l'ancienne version de l'élément, l'autre vers l'élément actuel dans le maillage.
+
+Nous avons surchargé les opérateurs \texttt{+} et \texttt{+=} de la structure \texttt{EditResult} pour permettre une gestion plus aisée des modifications successives ou simultanées.
+
+Après une modification, l'\texttt{EditResult} renvoyé par la fonction de \texttt{Toolbox} est enregistré dans une corbeille. Pour éviter d'utiliser trop de mémoire, nous avons limité arbitrairement la taille de la corbeille à cinq éléments.
+
+Les deux fonctions de la classe \texttt{Editeur3D} qui manipulent la corbeille sont \texttt{ClearTrash()} et \texttt{Restore()}.
+
+\vspace{2mm}
+La fonction \texttt{ClearTrash()} vide la corbeille et supprime tous les éléments des listes \texttt{removedV}, \texttt{removedHE} et \texttt{removedF}, ainsi que les copies des anciennes versions des éléments contenues dans \texttt{ModifiedHE} et \texttt{ModifiedV}. Ces éléments et ces copies ne faisant plus partie du maillage, ils peuvent être supprimés afin de libérer la mémoire utilisée.
+
+\vspace{2mm}
+La fonction \texttt{Restore()} a pour rôle de restaurer l'état précédent du maillage. Pour cela, elle récupère le dernier \texttt{EditResult} ajouté à la corbeille. Elle commence par retirer du maillage les éléments des listes \texttt{addedV}, \texttt{addedHE} et \texttt{addedF}, puis réinsère les éléments des listes \texttt{removedV}, \texttt{removedHE} et \texttt{removedF}.
+Enfin, elle restaure les éléments modifiés à l'aide des listes de structures \texttt{ModifiedHE} et \texttt{ModifiedV}. Pour cela, elle copie le contenu de l'ancienne version de chaque élément vers l'emplacement mémoire de sa version actuelle. Cette opération est réalisée en déréférençant les deux pointeurs, par exemple avec \texttt{*CurrentHE = *OldHE}. Cela permet de restaurer les anciennes valeurs sans modifier l'adresse mémoire de l'élément dans le maillage, et donc sans invalider les autres pointeurs qui y font référence. Une fois la restauration effectuée, la copie de l'ancienne version est supprimée afin de libérer la mémoire utilisée.
+
+
+
+
+
+
+
 
 \section{Affichage}
 
@@ -279,6 +531,14 @@ Par rapport au déplacement de la caméra, seuls les déplacements grâce aux to
 
 
 \newpage
+
+
+
+
+
+
+
+
 
 \section{Conclusion}
 

@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.11.19)  29 DEC 2026 19:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.11.19)  1 JAN 2027 19:50
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -503,17 +503,17 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has been already used, duplicate ignored
 <to be read again> 
                    \relax 
-l.180 \newpage
+l.193 \newpage
                [1] [2]
-<uml.png, id=64, 2014.52625pt x 1213.53375pt>
+<uml.png, id=90, 2014.52625pt x 1213.53375pt>
 File: uml.png Graphic file (type png)
 <use uml.png>
-Package pdftex.def Info: uml.png  used on input line 195.
+Package pdftex.def Info: uml.png  used on input line 235.
 (pdftex.def)             Requested size: 443.86319pt x 267.36711pt.
 Package microtype Info: Character `029' is missing
 (microtype)             in font `T1/lmr/m/sc/12'.
 (microtype)             Ignoring protrusion settings for this character.
-LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 204.
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 244.
  (/usr/share/texmf/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
@@ -521,49 +521,129 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmtt' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-<mesh.png, id=65, 308.65312pt x 590.70688pt>
+<mesh.png, id=91, 308.65312pt x 590.70688pt>
 File: mesh.png Graphic file (type png)
 <use mesh.png>
-Package pdftex.def Info: mesh.png  used on input line 211.
+Package pdftex.def Info: mesh.png  used on input line 251.
 (pdftex.def)             Requested size: 244.1261pt x 467.23018pt.
  [3 <./uml.png>]
-<loader.png, id=75, 382.93062pt x 258.9675pt>
+<loader.png, id=101, 382.93062pt x 258.9675pt>
 File: loader.png Graphic file (type png)
 <use loader.png>
-Package pdftex.def Info: loader.png  used on input line 220.
+Package pdftex.def Info: loader.png  used on input line 260.
 (pdftex.def)             Requested size: 244.1261pt x 165.09846pt.
  [4 <./mesh.png>] [5 <./loader.png>] [6] [7]
-<point.jpeg, id=98, 816.04875pt x 659.46375pt>
+Underfull \hbox (badness 10000) in paragraph at lines 349--351
+
+ []
+
+
+Overfull \hbox (8.19781pt too wide) in paragraph at lines 352--353
+\T1/lmr/m/n/12 (-20) hal-fedges et les som-mets qui la com-posent, à l'aide des mé-thodes \T1/lmtt/m/n/12 Testfundamentals
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 373--376
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 377--380
+
+ []
+
+[8]
+Underfull \hbox (badness 10000) in paragraph at lines 391--394
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 395--398
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 399--402
+
+ []
+
+
+Overfull \hbox (10.92148pt too wide) in paragraph at lines 403--406
+[]\T1/lmtt/m/n/12 getNeighbors(Vertex* origin) et getnNeighbors(Vertex* origin,int n) \T1/lmr/m/n/12 (-20) : 
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 403--406
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 417--419
+
+ []
+
+[9]
+Underfull \hbox (badness 10000) in paragraph at lines 445--448
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 449--452
+
+ []
+
+
+Overfull \hbox (20.5492pt too wide) in paragraph at lines 453--456
+[]\T1/lmtt/m/n/12 SplitEdge(Mesh* mesh, HalfEdge* target) et SplitEdgeBorder(Mesh* mesh,
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 453--456
+
+ []
+
+
+Overfull \hbox (22.4017pt too wide) in paragraph at lines 470--473
+[]\T1/lmtt/m/n/12 LinkVertexBorder(Vertex* origin, Vertex* target) et LinkVertex(Vertex*
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 470--473
+
+ []
+
+[10] [11]
+<point.jpeg, id=141, 816.04875pt x 659.46375pt>
 File: point.jpeg Graphic file (type jpg)
 <use point.jpeg>
-Package pdftex.def Info: point.jpeg  used on input line 264.
+Package pdftex.def Info: point.jpeg  used on input line 516.
 (pdftex.def)             Requested size: 221.9316pt x 179.3456pt.
-<ligne.jpeg, id=99, 811.03pt x 648.4225pt>
+<ligne.jpeg, id=142, 811.03pt x 648.4225pt>
 File: ligne.jpeg Graphic file (type jpg)
 <use ligne.jpeg>
-Package pdftex.def Info: ligne.jpeg  used on input line 272.
+Package pdftex.def Info: ligne.jpeg  used on input line 524.
 (pdftex.def)             Requested size: 221.9316pt x 177.43121pt.
- [8 <./point.jpeg> <./ligne.jpeg>] [9] [10] (./Rapport_FR.aux)
+ [12 <./point.jpeg>] [13 <./ligne.jpeg>] [14] (./Rapport_FR.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `Rapport_FR.out' has not changed.
-(rerunfilecheck)             Checksum: B11656A079CB1816DAEAA939AF197F81;723.
+(rerunfilecheck)             Checksum: 6087D3E277CE0A1F727864FE0185DFD9;1357.
  ) 
 Here is how much of TeX's memory you used:
- 14761 strings out of 469485
- 238789 string characters out of 5468802
- 703583 words of memory out of 5000000
- 43110 multiletter control sequences out of 15000+600000
- 679447 words of font info for 120 fonts, out of 8000000 for 9000
+ 14802 strings out of 469485
+ 239245 string characters out of 5468802
+ 706588 words of memory out of 5000000
+ 43119 multiletter control sequences out of 15000+600000
+ 683441 words of font info for 132 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 75i,12n,79p,1064b,506s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/share/texmf/fonts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/public/lm/lmcsc10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr12.pfb></usr/share/texmf/fonts/type1/public/lm/lmr17.pfb></usr/share/texmf/fonts/type1/public/lm/lmri12.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt12.pfb>
-Output written on Rapport_FR.pdf (12 pages, 381208 bytes).
+ 75i,12n,79p,1064b,585s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/share/texmf/fonts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/public/lm/lmcsc10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr12.pfb></usr/share/texmf/fonts/type1/public/lm/lmr17.pfb></usr/share/texmf/fonts/type1/public/lm/lmr9.pfb></usr/share/texmf/fonts/type1/public/lm/lmri12.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt12.pfb>
+Output written on Rapport_FR.pdf (16 pages, 418065 bytes).
 PDF statistics:
- 155 PDF objects out of 1000 (max. 8388607)
- 117 compressed objects within 2 object streams
- 25 named destinations out of 1000 (max. 500000)
- 29274 words of extra memory for PDF output out of 29859 (max. 10000000)
+ 203 PDF objects out of 1000 (max. 8388607)
+ 159 compressed objects within 2 object streams
+ 34 named destinations out of 1000 (max. 500000)
+ 31362 words of extra memory for PDF output out of 35830 (max. 10000000)
 

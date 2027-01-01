@@ -3,7 +3,12 @@
 \contentsline {section}{\numberline {2}Problème}{1}{section.2}%
 \contentsline {section}{\numberline {3}Contexte du projet}{2}{section.3}%
 \contentsline {section}{\numberline {4}UML}{3}{section.4}%
-\contentsline {section}{\numberline {5}Loader}{6}{section.5}%
-\contentsline {section}{\numberline {6}Halfedge}{7}{section.6}%
-\contentsline {section}{\numberline {7}Affichage}{8}{section.7}%
-\contentsline {section}{\numberline {8}Conclusion}{10}{section.8}%
+\contentsline {section}{\numberline {5}Editeur3D}{6}{section.5}%
+\contentsline {section}{\numberline {6}Loader}{6}{section.6}%
+\contentsline {section}{\numberline {7}Halfedge}{7}{section.7}%
+\contentsline {section}{\numberline {8}Inspector}{8}{section.8}%
+\contentsline {section}{\numberline {9}Algorithmes}{8}{section.9}%
+\contentsline {section}{\numberline {10}Toolbox}{10}{section.10}%
+\contentsline {section}{\numberline {11}EditResult et Restoration d'état précédent}{11}{section.11}%
+\contentsline {section}{\numberline {12}Affichage}{12}{section.12}%
+\contentsline {section}{\numberline {13}Conclusion}{14}{section.13}%
