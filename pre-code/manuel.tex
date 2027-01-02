@@ -1,0 +1,307 @@
+% =====================================================================
+%  Modèle de manuel d'utilisation
+%  Compilation : pdflatex (deux fois, pour la table des matières)
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+ 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+ 
+% ---------- À PERSONNALISER ------------------------------------------
+\newcommand{\nomapp}{3D Dragon Viewer}
+\newcommand{\versionapp}{1.0.0}
+\newcommand{\auteur}{Raïan Chouiref \& Dorian Leon Fernandes}
+\definecolor{principale}{HTML}{1F4E79}
+% ---------------------------------------------------------------------
+ 
+\hypersetup{pdftitle={Manuel d'utilisation - \nomapp},pdfauthor={\auteur}}
+ 
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\nomapp}
+\rhead{\nouppercase{\leftmark}}
+\lfoot{Version \versionapp}
+\rfoot{Page \thepage}
+ 
+% Titres
+\titleformat{\chapter}[hang]{\Huge\bfseries\color{principale}}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.5em}
+\titleformat{\section}{\Large\bfseries\color{principale}}{\thesection}{0.6em}{}
+ 
+% Encadrés
+\newtcolorbox{astuce}{colback=green!5,colframe=green!45!black,title=Astuce}
+\newtcolorbox{remarque}{colback=blue!5,colframe=principale,title=Remarque}
+\newtcolorbox{attention}{colback=red!5,colframe=red!70!black,title=Attention}
+ 
+% Éléments d'interface
+\newtcbox{\touche}{on line,size=fbox,arc=2pt,colback=gray!15,colframe=gray!60,
+  fontupper=\ttfamily\small}
+\newcommand{\bouton}[1]{\textbf{[#1]}}
+\newcommand{\menu}[1]{\textsf{\textbf{#1}}}
+\newcommand{\puis}{~$\rightarrow$~}
+ 
+% Capture d'écran : affiche un cadre vide si le fichier n'existe pas
+% Usage : \capture{fichier}{légende}{label}
+\newcommand{\capture}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{\includegraphics[width=0.85\linewidth]{#1}}{%
+      \fbox{\parbox[c][5cm][c]{0.8\linewidth}{\centering
+        Capture d'écran à insérer :\\ \texttt{\detokenize{#1}}}}}
+    \caption{#2}\label{#3}
+  \end{figure}}
+ 
+% Blocs de code / commandes
+\lstset{
+  basicstyle=\ttfamily\small, backgroundcolor=\color{gray!10},
+  frame=single, rulecolor=\color{gray!40}, breaklines=true, columns=fullflexible,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1
+           {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {É}{{\'E}}1
+}
+ 
+% Coloration du code
+\definecolor{fondcode}{HTML}{1E1E1E}
+\definecolor{textecode}{HTML}{D4D4D4}
+\definecolor{motcle}{HTML}{569CD6}
+\definecolor{chaine}{HTML}{CE9178}
+\definecolor{comm}{HTML}{6A9955}
+\lstdefinestyle{cpp}{language=C++, backgroundcolor=\color{fondcode},
+  basicstyle=\ttfamily\small\color{textecode},
+  keywordstyle=\color{motcle}\bfseries, stringstyle=\color{chaine},
+  commentstyle=\color{comm}\itshape, showstringspaces=false,
+  morekeywords={std,string}, numbers=left, numberstyle=\tiny\color{gray},
+  xleftmargin=1.5em}
+\lstdefinestyle{terminal}{language=bash, backgroundcolor=\color{gray!10},
+  keywordstyle=\color{principale}\bfseries, commentstyle=\color{comm},
+  showstringspaces=false}
+ 
+% Nombre à modifier (surligné dans le code) et ligne de raccourci
+\providecommand{\nombre}[1]{\begingroup\setlength{\fboxsep}{1.5pt}%
+    \colorbox{yellow}{\color{black}\bfseries #1}\endgroup}
+\newtcolorbox{commande}{colback=principale!6, colframe=principale,
+  boxrule=0pt, leftrule=3pt, arc=0pt}
+ 
+\begin{document}
+% ---------- Page de titre --------------------------------------------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  % \includegraphics[width=4cm]{logo.png}\par\vspace{1cm}
+  {\Huge\bfseries\color{principale} \nomapp\par}
+  \vspace{0.8cm}
+  {\LARGE Manuel d'utilisation\par}
+  \vspace{0.5cm}
+  {\large Version \versionapp\par}
+  \vfill
+  {\large \auteur\par}
+  {\today\par}
+\end{titlepage}
+ 
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+ 
+% =====================================================================
+\chapter{Introduction}
+\section{Présentation}
+\nomapp{} est un programme de visualisation et modification de maillage 3D. Il permet
+de charger et de visualiser des modèles 3D, puis d'utiliser plusieurs outils
+d'analyse et de modification du maillage.
+ 
+\capture{apercu.png}{Aperçu du programme}{fig:apercu}
+ 
+% =====================================================================
+\chapter{Mise en place}
+\section{Configuration requise}
+\begin{tabularx}{\linewidth}{lXX}
+  \toprule
+  \textbf{Élément} & \textbf{Minimum} & \textbf{Recommandé} \\
+  \midrule
+  Système & Windows avec WSL & Ubuntu \\
+  Mémoire & 4 Go & 8 Go \\
+  Espace disque & 700 Mo & 1 Go \\
+  \bottomrule
+\end{tabularx}
+ 
+\section{Procédure d'installation}
+\begin{enumerate}
+  \item Téléchargez le projet depuis son dépôt GitHub.
+  \item Installez les bibliothèques énumérées dans le fichier \texttt{README.txt}.
+  \item Videz le dossier \texttt{code/build}, puis recompilez le programme.
+\end{enumerate}
+ 
+Depuis la racine du projet, la dernière étape correspond aux commandes suivantes :
+\begin{lstlisting}[style=terminal]
+rm -rf code/build
+mkdir code/build
+cd code/build
+cmake ..
+make
+\end{lstlisting}
+ 
+\begin{attention}
+La commande \texttt{rm -rf} supprime définitivement le dossier indiqué. Vérifiez
+le chemin avant de la lancer.
+\end{attention}
+ 
+% =====================================================================
+\chapter{Prise en main}
+\section{Formats de fichiers}
+Le programme ouvre uniquement les formats suivants :
+\begin{itemize}
+  \item les fichiers \texttt{.obj} ;
+  \item les fichiers \texttt{.ply} au format ASCII ou binaire \emph{little endian}.
+\end{itemize}
+ 
+\section{Sélection du fichier}
+Pour charger un modèle :
+\begin{enumerate}
+  \item Copiez votre fichier dans le dossier \texttt{3DModels} du projet.
+  \item Ouvrez le fichier \texttt{code/src/main.cpp}.
+  \item À la ligne 35, remplacez le nom du fichier par celui de votre modèle :
+\begin{lstlisting}[style=cpp, firstnumber=35]
+std::string filePath = (doss3D / "Fantasy Dragon.ply").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
+\end{lstlisting}
+  \item Enregistrez, puis recompilez depuis le dossier \texttt{code/build} :
+\begin{lstlisting}[style=terminal]
+make
+\end{lstlisting}
+\end{enumerate}
+ 
+\capture{dossier_modeles.png}{Emplacement des modèles 3D}{fig:dossier}
+ 
+\section{Aide}
+Au lancement du programme, un message affiché dans le terminal présente tous les
+raccourcis et leur explication.
+ 
+\capture{aide_terminal.png}{Liste des raccourcis dans le terminal}{fig:aide}
+ 
+% =====================================================================
+\chapter{Fonctionnalités}
+ 
+\section{Sélection}
+\begin{commande}
+\touche{Clic droit} : sélectionner un point\par\smallskip
+\touche{Maj}+\touche{Clic droit} : sélectionner plusieurs points
+\end{commande}
+ 
+\section{Voisinage}
+Ces outils mettent en évidence les sommets ou les arêtes voisins du point
+sélectionné, jusqu'au rang $n$. Sélectionnez d'abord un point.
+ 
+\subsection{Sommets de voisinage $n$}
+\begin{commande}
+\touche{K} : mettre en évidence les sommets (par défaut, $n = 7$)
+\end{commande}
+Pour changer $n$, modifiez le nombre \nombre{surligné} à la ligne 38 du fichier
+\texttt{code/Editor3D.cpp}, dans la fonction \texttt{SetupKeyBind} :
+\begin{lstlisting}[style=cpp, firstnumber=38, escapeinside={(*@}{@*)}]
+std::vector<Vertex*> neighbors = algo.getnNeighbors(Tool.getSelectionV()[0],(*@\nombre{7}@*));
+\end{lstlisting}
+ 
+\subsection{Arêtes de voisinage $n$}
+\begin{commande}
+\touche{L} : mettre en évidence les arêtes (par défaut, $n = 19$)
+\end{commande}
+Pour changer $n$, modifiez le nombre \nombre{surligné} à la ligne 46 du même
+fichier, dans la même fonction :
+\begin{lstlisting}[style=cpp, firstnumber=46, escapeinside={(*@}{@*)}]
+std::vector<HalfEdge*> links = algo.getnLinks(Tool.getSelectionV()[0],(*@\nombre{19}@*));
+\end{lstlisting}
+ 
+Après une modification, recompilez avec \texttt{make} dans \texttt{code/build}.
+ 
+\capture{voisinage.png}{Voisinage}{fig:voisinage}
+ 
+\section{Dijkstra}
+L'algorithme de Dijkstra calcule le plus court chemin entre deux points en
+suivant les arêtes du maillage.
+\begin{commande}
+\touche{J} : lancer Dijkstra
+\end{commande}
+\begin{enumerate}
+  \item Sélectionnez deux points du maillage.
+  \item Appuyez sur \touche{J}.
+  \item Après quelques instants, le chemin le plus court est mis en évidence.
+\end{enumerate}
+\begin{remarque}
+Le temps de calcul varie selon la distance entre les deux points.
+\end{remarque}
+\capture{dijkstra.png}{Dijkstra}{fig:dijkstra}
+ 
+\section{Déplacement et suppression de points}
+\begin{commande}
+Touches fléchées : déplacer le point sélectionné\par\smallskip
+\touche{Suppr} : supprimer le point sélectionné
+\end{commande}
+\begin{enumerate}
+  \item Sélectionnez un point.
+  \item Déplacez-le avec les flèches, ou supprimez-le avec \touche{Suppr}.
+\end{enumerate}
+\capture{points.png}{Déplacement et suppression de points}{fig:points}
+ 
+\section{Split Edge}
+Cette opération divise une arête en deux en ajoutant un nouveau point.
+\begin{commande}
+\touche{C} : diviser l'arête sélectionnée
+\end{commande}
+\begin{enumerate}
+  \item Sélectionnez les deux points qui forment une arête.
+  \item Appuyez sur \touche{C}.
+\end{enumerate}
+\capture{split.png}{Split Edge}{fig:split}
+ 
+\section{Annulation des modifications}
+\begin{commande}
+\touche{Ctrl}+\touche{Z} : annuler la dernière modification
+\end{commande}
+Seules les \textbf{5 dernières} modifications sont conservées.
+\begin{remarque}
+Si vous effectuez 6 modifications à la suite, la toute première ne peut plus être
+annulée.
+\end{remarque}
+ 
+\section{Enregistrement}
+\begin{attention}
+Le programme ne permet pas de sauvegarder les modifications : elles sont perdues
+à sa fermeture.
+\end{attention}
+ 
+% =====================================================================
+\appendix
+\chapter{Raccourcis clavier}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{lX}
+  \toprule
+  \textbf{Raccourci} & \textbf{Action} \\
+  \midrule
+  \touche{Clic droit} & Sélectionner un point \\
+  \touche{Maj}+\touche{Clic droit} & Sélectionner plusieurs points \\
+  \touche{K} & Voisinage : sommets \\
+  \touche{L} & Voisinage : arêtes \\
+  \touche{J} & Plus court chemin (Dijkstra) \\
+  Touches fléchées & Déplacer un point \\
+  \touche{Suppr} & Supprimer un point \\
+  \touche{C} & Diviser une arête (Split Edge) \\
+  \touche{Ctrl}+\touche{Z} & Annuler (5 modifications au maximum) \\
+  % \touche{?} & Remplissage de trou \\
+  \bottomrule
+\end{tabularx}
+ 
+\end{document}
+ 

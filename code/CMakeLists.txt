@@ -28,7 +28,7 @@ add_library(glad src/glad.c)
 add_library(cam src/camera.cpp)
 add_library(tool src/ToolBox.cpp)
 add_library(algo src/Algorithms.cpp)
-add_library(inspector src/inspector.cpp)
+add_library(inspector src/Inspector.cpp)
 find_package(OpenGL REQUIRED)
 
 # --- Dépendances entre bibliothèques (CMake en déduit l'ordre de link) -------

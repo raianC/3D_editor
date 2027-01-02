@@ -32,7 +32,7 @@ int main() {
     std::filesystem::path doss3D = doss.parent_path().parent_path() / "3DModels";
 
     auto startTime = Clock::now();
-    std::string filePath = (doss3D / "bunny.obj").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
+    std::string filePath = (doss3D / "Fantasy Dragon.ply").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
 
     if (filePath.empty()) {
         std::cerr << "Erreur : Aucun fichier spécifié." << std::endl;
