@@ -124,16 +124,17 @@ std::vector<HalfEdge*> Editor3D::ShortestPathBetweenSelection(){
 // --- Lancement ---------------------------------------------------------------
 // Ouvre la fenêtre, enregistre les raccourcis (J / K / L) puis lance la boucle de rendu.
 // Bloque jusqu'à la fermeture de la fenêtre. Renvoie false si la fenêtre n'a pas pu s'ouvrir.
-bool Editor3D::Run(std::vector<HalfEdge*> halfEdges){
-    scene.window();   // crée la fenêtre GLFW + le contexte OpenGL
+bool Editor3D::Run(Mesh& mesh){
+    scene.window();
 
     if(scene.getwindow() == nullptr){
         std::cerr << "Erreur critique : Impossible d'initialiser la fenetre ou OpenGL." << std::endl;
         return false;
     }
 
-    SetupKeyBind();   // (re)déclarer les raccourcis est sans danger : une touche déjà utilisée est remplacée
-    scene.draw(halfEdges, scene.getwindow());
+    SetupKeyBind();
+    scene.enableEditing(&mesh, [&mesh]{ return mesh.getHalfEdges(); });
+    scene.draw(mesh.getHalfEdges(), scene.getwindow());
     return true;
 }
 

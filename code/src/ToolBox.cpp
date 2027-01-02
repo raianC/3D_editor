@@ -141,6 +141,9 @@ HalfEdge* ToolBox::LinkVertexBorder(Vertex* origin, Vertex* target){
 
     HalfEdge* newHalfEdge = new HalfEdge;
     newHalfEdge->setTarget(target);
+    newHalfEdge->setTwin(nullptr);
+    newHalfEdge->setNext(nullptr);
+    newHalfEdge->setFace(nullptr);
     return newHalfEdge;
 }
 
@@ -155,6 +158,11 @@ std::vector<HalfEdge*> ToolBox::LinkVertex(Vertex* origin, Vertex* target){
 
     HalfEdge* newHalfEdge = new HalfEdge;
     HalfEdge* newHalfEdgeTwin = new HalfEdge;
+
+    newHalfEdge->setNext(nullptr);
+    newHalfEdge->setFace(nullptr);
+    newHalfEdgeTwin->setNext(nullptr);
+    newHalfEdgeTwin->setFace(nullptr);
 
     newHalfEdge->setTwin(newHalfEdgeTwin);
     newHalfEdgeTwin->setTwin(newHalfEdge);
@@ -236,7 +244,7 @@ EditResult ToolBox::Move(Eigen::Vector3d distance, HalfEdge* target){
         return edit;
     }
     edit += Move(distance,target->Target());
-    edit += Move(distance,target->Twin()->Target());
+    edit += Move(distance,target->Next()->Next()->Target());   // origine, même sur un bord
     return edit;
 }
 
@@ -275,6 +283,19 @@ EditResult ToolBox::Delete(Mesh* mesh,Face* face){
     HalfEdge* he1 = he0->Next();
     HalfEdge* he2 = he1->Next();
     
+
+    // Les sommets ne doivent plus pointer vers un half-edge supprimé
+    HalfEdge* hes[3] = {he0, he1, he2};
+    for(int i = 0; i < 3; i++){
+        Vertex* v = hes[i]->Target();
+        HalfEdge* out = hes[(i+1)%3];            // half-edge de cette face qui part de v
+        if(v->getHalfEdge() != out) continue;
+
+        HalfEdge* other = hes[i]->Twin();
+        if(other == nullptr && out->Twin() != nullptr) other = out->Twin()->Next();
+        recordV(edit, v);
+        v->setHalfEdge(other);                   // nullptr si le sommet devient isolé
+    }
 
     // Modifying the Twins if there are any
     if(he0->Twin()!=nullptr){
@@ -333,9 +354,12 @@ EditResult ToolBox::Delete(Mesh* mesh,HalfEdge* target){
         return edit;
     }
 
-    edit += Delete(mesh,target->getFace());
-    if(target->Twin()!=nullptr){
-        edit += Delete(mesh,target->Twin()->getFace());
+    Face* face = target->getFace();
+    Face* twinFace = target->Twin() != nullptr ? target->Twin()->getFace() : nullptr;
+
+    edit += Delete(mesh,face);
+    if(twinFace != nullptr){
+        edit += Delete(mesh,twinFace);
     }
     return edit;
 }
@@ -377,6 +401,7 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
 
     
     Vertex* newVertex = new Vertex;
+    newVertex->setHalfEdge(nullptr);
     newVertex->setPosition(algo.middle(Points[0],Points[2]));
 
     recordHE(edit, Link[1]);
@@ -384,18 +409,21 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     recordHE(edit, Link[2]);
     recordHE(edit, Link[3]);
 
-    mesh->DeleteFace(he->getFace());
-    mesh->DeleteFace(he->Twin()->getFace());
-    mesh->DeleteHE(he);
-    mesh->DeleteHE(he->Twin());
+    // mémorisés maintenant, supprimés seulement à la fin
+    HalfEdge* twin = he->Twin();
+    Face* oldF1 = he->getFace();
+    Face* oldF2 = twin->getFace();
 
-    edit.removedF.push_back(he->getFace());
-    edit.removedF.push_back(he->Twin()->getFace());
+    edit.removedF.push_back(oldF1);
+    edit.removedF.push_back(oldF2);
     edit.removedHE.push_back(he);
-    edit.removedHE.push_back(he->Twin());
+    edit.removedHE.push_back(twin);
+
+    // A et B ne doivent plus pointer vers l'arête supprimée
+    if(Points[0]->getHalfEdge() == he){ recordV(edit, Points[0]); Points[0]->setHalfEdge(Link[0]); }
+    if(Points[2]->getHalfEdge() == twin){ recordV(edit, Points[2]); Points[2]->setHalfEdge(Link[3]); }
 
     std::vector<HalfEdge*> newHE = LinkVertex(newVertex,Points[0]);
-    newVertex->setHalfEdge(newHE[0]);
 
     for(int i=1; i<4;i++){
         std::vector<HalfEdge*> temp = LinkVertex(newVertex,Points[i]);
@@ -412,13 +440,13 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
     mesh->addFace(f3);
     mesh->addFace(f4);
 
+    // seulement maintenant : getNeighbors a besoin des Next() (sinon plantage)
+    newVertex->setHalfEdge(newHE[0]);
+
     edit.addedF.push_back(f1);
     edit.addedF.push_back(f2);
     edit.addedF.push_back(f3);
     edit.addedF.push_back(f4);
-
-    edit.removedHE.push_back(he);
-    edit.removedHE.push_back(he->Twin());
 
 
     for (HalfEdge* element: newHE){
@@ -429,6 +457,12 @@ EditResult ToolBox::SplitEdge(Mesh* mesh, HalfEdge* he){
 
     mesh->addVertex(newVertex);
     edit.addedV.push_back(newVertex);
+
+    // en dernier : plus rien ne lit les anciens éléments
+    mesh->DeleteFace(oldF1);
+    mesh->DeleteFace(oldF2);
+    mesh->DeleteHE(he);
+    mesh->DeleteHE(twin);
 
     
     checkEdit(inspector, edit, __func__);
@@ -446,27 +480,27 @@ EditResult ToolBox::SplitEdgeBorder(Mesh* mesh, HalfEdge* he){
         return edit;
     }
     //vertex affected by the change {origin,opposite,third vertex}
-    std::vector<Vertex*> Points = {he->getOrigin(),he->Target(),he->Next()->Target()};
+    std::vector<Vertex*> Points = {he->Next()->Next()->Target(),he->Target(),he->Next()->Target()};
 
     std::vector<HalfEdge*> Link = {he->Next(),he->Next()->Next()};
     
     Vertex* newVertex = new Vertex;
+    newVertex->setHalfEdge(nullptr);
     newVertex->setPosition(algo.middle(Points[0],Points[1]));
 
     recordHE(edit, Link[1]);
     recordHE(edit, Link[0]); 
 
+    Face* oldFace = he->getFace();
     edit.removedHE.push_back(he);
-    edit.removedF.push_back(he->getFace());
-    
-    mesh->DeleteHE(he);
-    mesh->DeleteFace(he->getFace());
+    edit.removedF.push_back(oldFace);
     
 
     HalfEdge* he0 = LinkVertexBorder(Points[0],newVertex);
     HalfEdge* he4 = LinkVertexBorder(newVertex, Points[1]);
     std::vector<HalfEdge*> HE_list = LinkVertex(newVertex,Points[2]);
     newVertex->setHalfEdge(HE_list[0]);
+    if(Points[0]->getHalfEdge() == he){ recordV(edit, Points[0]); Points[0]->setHalfEdge(he0); }
     
     Face* f1 = generateFace(he0,HE_list[0],Link[1]);
     Face* f2 = generateFace(he4,Link[0],HE_list[1]);
@@ -488,6 +522,10 @@ EditResult ToolBox::SplitEdgeBorder(Mesh* mesh, HalfEdge* he){
     
     mesh->addVertex(newVertex);
     edit.addedV.push_back(newVertex);
+
+    // en dernier : LinkVertexBorder parcourt encore l'ancienne face
+    mesh->DeleteFace(oldFace);
+    mesh->DeleteHE(he);
 
     return edit;
 }

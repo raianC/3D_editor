@@ -78,7 +78,6 @@ class ToolBox{
         EditResult SplitEdgeBorder(Mesh* mesh, HalfEdge* target);
 
 
-
         EditResult FillGap(Mesh* mesh, std::vector<Vertex*> borderPointList);
         EditResult FillTriGap(Mesh* mesh, std::vector<Vertex*>& borderPointList);
         

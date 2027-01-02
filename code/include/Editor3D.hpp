@@ -42,6 +42,6 @@ class Editor3D {
         void ClearTrash();
         void Restore(Mesh* mesh);
 
-        bool Run(std::vector<HalfEdge*> halfEdges);
+        bool Run(Mesh& mesh);
 
 };

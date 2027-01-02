@@ -69,6 +69,8 @@ public:
     void setStatus(const std::string& message);
     void setHighlight(const std::vector<Vertex*>& points, const std::vector<HalfEdge*>& edges);
 
+    void enableEditing(Mesh* mesh, std::function<std::vector<HalfEdge*>()> meshProvider);
+
      
     // Permet au callback statique d'accéder à la caméra de l'instance
     camera& getCamera() { return cam; }

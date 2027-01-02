@@ -28,6 +28,7 @@ add_library(glad src/glad.c)
 add_library(cam src/camera.cpp)
 add_library(tool src/ToolBox.cpp)
 add_library(algo src/Algorithms.cpp)
+add_library(inspector src/inspector.cpp)
 find_package(OpenGL REQUIRED)
 
 # --- Dépendances entre bibliothèques (CMake en déduit l'ordre de link) -------
@@ -45,10 +46,11 @@ target_link_libraries(Scene PUBLIC
     OpenGL::GL
     cam
     tool
+    inspector
 )
 
 target_link_libraries(Editor3D PUBLIC Scene tool algo PlyLoader ObjLoader)
 
 add_executable(main src/main.cpp)
 
-target_link_libraries(main Editor3D Scene Mesh Face Vertex HalfEdge glad glfw cam PlyLoader ObjLoader tool algo OpenGL::GL)
+target_link_libraries(main Editor3D Scene Mesh Face Vertex HalfEdge glad glfw cam PlyLoader ObjLoader tool algo inspector OpenGL::GL)

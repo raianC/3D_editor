@@ -111,7 +111,7 @@ Mesh::Mesh(std::vector<Eigen::Vector3d> V,std::vector<std::vector<int>> F){
 
 Mesh::~Mesh(){
     for (int i = 0; i<tabVertex.size(); ++i){
-        delete tabFace[i];
+        delete tabVertex[i];
     }
     
     for (int i = 0; i<tabFace.size(); ++i){

@@ -21,7 +21,7 @@ static int showMesh(Mesh& mesh, Clock::time_point startTime) {
     std::cout << "[Chrono] TEMPS TOTAL avant affichage : " << elapsedMs(startTime, Clock::now()) << " ms" << std::endl;
 
     Editor3D editor;
-    if (!editor.Run(mesh.getHalfEdges())) {
+    if (!editor.Run(mesh)) {
         return -1;
     }
     return 0;
@@ -32,7 +32,7 @@ int main() {
     std::filesystem::path doss3D = doss.parent_path().parent_path() / "3DModels";
 
     auto startTime = Clock::now();
-    std::string filePath = (doss3D / "Fantasy Dragon.ply").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
+    std::string filePath = (doss3D / "bunny.obj").string(); // Changez le nom du fichier ici pour tester différents fichiers 3D
 
     if (filePath.empty()) {
         std::cerr << "Erreur : Aucun fichier spécifié." << std::endl;

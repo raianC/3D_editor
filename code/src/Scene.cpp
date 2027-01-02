@@ -335,6 +335,85 @@ static bool buildGeometry(const std::vector<HalfEdge*>& halfEdges, Geometry& g,
 }
 
 // ---------------------------------------------------------------------------
+// Édition : Move / Delete / Split appliqués à la sélection
+// ---------------------------------------------------------------------------
+
+static Mesh* g_mesh = nullptr;
+
+static void requestRebuild()
+{
+    g_rebuildRequested      = true;
+    g_rebuildClearHighlight = true;
+}
+
+// Half-edge reliant les deux sommets sélectionnés (dans un sens ou l'autre)
+static HalfEdge* selectedEdge()
+{
+    const std::vector<Vertex*>& sel = g_toolbox->getSelectionV();
+    if (sel.size() != 2 || !g_meshProvider) return nullptr;
+    for (HalfEdge* he : g_meshProvider())
+    {
+        Vertex* a = originOf(he);
+        if (!a) continue;
+        Vertex* b = he->Target();
+        if ((a == sel[0] && b == sel[1]) || (a == sel[1] && b == sel[0])) return he;
+    }
+    return nullptr;
+}
+
+// Face dont les trois sommets sont sélectionnés
+static Face* selectedFace()
+{
+    const std::vector<Vertex*>& sel = g_toolbox->getSelectionV();
+    if (sel.size() != 3 || !g_meshProvider) return nullptr;
+    auto in = [&](Vertex* v) { return std::find(sel.begin(), sel.end(), v) != sel.end(); };
+    for (HalfEdge* he : g_meshProvider())
+    {
+        if (!he || !he->Next()) continue;
+        if (in(originOf(he)) && in(he->Target()) && in(he->Next()->Target())) return he->getFace();
+    }
+    return nullptr;
+}
+
+// dx, dy : direction à l'écran
+static void moveSelection(float dx, float dy)
+{
+    const std::vector<Vertex*> sel = g_toolbox->getSelectionV();
+    if (sel.empty()) { g_status = "Deplacer : selection vide"; return; }
+
+    glm::mat3 toModel = glm::inverse(glm::mat3(g_view * g_modelRotation));
+    glm::vec3 d = glm::normalize(toModel * glm::vec3(dx, dy, 0.0f)) * (0.01f * g_modelSize);
+
+    for (Vertex* v : sel) g_toolbox->Move(Eigen::Vector3d(d.x, d.y, d.z), v);
+    requestRebuild();
+}
+
+// 1 sommet : le sommet ; 2 : l'arête ; 3 : la face
+static void deleteSelection()
+{
+    const std::vector<Vertex*> sel = g_toolbox->getSelectionV();
+    if (!g_mesh) return;
+
+    if (sel.size() == 1)                   g_toolbox->Delete(g_mesh, sel[0]);
+    else if (HalfEdge* he = selectedEdge()) g_toolbox->Delete(g_mesh, he);
+    else if (Face* f = selectedFace())      g_toolbox->Delete(g_mesh, f);
+    else { g_status = "Supprimer : selectionner 1 sommet, 1 arete ou 1 face"; return; }
+
+    g_toolbox->ResetSelection();
+    requestRebuild();
+}
+
+static void splitSelection()
+{
+    HalfEdge* he = selectedEdge();
+    if (!he) { g_status = "Split : les 2 sommets doivent former une arete"; return; }
+
+    g_toolbox->SplitEdge(g_mesh, he);
+    g_toolbox->ResetSelection();
+    requestRebuild();
+}
+
+// ---------------------------------------------------------------------------
 
 Scene::Scene()
     : cam(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f) {
@@ -635,6 +714,24 @@ void Scene::addKeyBinding(int key, const std::string& label, std::function<void(
 void Scene::setHighlight(const std::vector<Vertex*>& points, const std::vector<HalfEdge*>& edges) {
     g_hlVertices = points;
     g_hlEdges    = edges;
+}
+
+// Active l'édition : à appeler une fois, avant draw()
+void Scene::enableEditing(Mesh* mesh, std::function<std::vector<HalfEdge*>()> meshProvider) {
+    g_mesh         = mesh;
+    g_meshProvider = std::move(meshProvider);
+
+    auto bind = [this](int key, const std::string& label, std::function<void()> action, bool repeat) {
+        addKeyBinding(key, label, std::move(action), -1);
+        for (KeyBinding& b : g_bindings)
+            if (b.key == key) b.repeat = repeat;
+    };
+    bind(GLFW_KEY_LEFT,   "Deplacer a gauche",    [] { moveSelection(-1.0f,  0.0f); }, true);
+    bind(GLFW_KEY_RIGHT,  "Deplacer a droite",    [] { moveSelection( 1.0f,  0.0f); }, true);
+    bind(GLFW_KEY_UP,     "Deplacer en haut",     [] { moveSelection( 0.0f,  1.0f); }, true);
+    bind(GLFW_KEY_DOWN,   "Deplacer en bas",      [] { moveSelection( 0.0f, -1.0f); }, true);
+    bind(GLFW_KEY_DELETE, "Supprimer",            deleteSelection, false);
+    bind(GLFW_KEY_C,      "Split de l'arete",     splitSelection,  false);
 }
 
 void Scene::update() {
